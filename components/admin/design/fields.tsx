@@ -197,6 +197,9 @@ export function HeroFields({ design, change, collections, onStyle }: Props & { o
       {more > 0 && <ImagePicker label="Other photos" max={more} images={design.hero_more_images} onChange={(hero_more_images) => change({ hero_more_images })} />}
       <LinkField url={design.hero_button_url} none={design.hero_image_url ? 'All products (standard)' : 'No button'} collections={collections} onChange={(hero_button_url) => change({ hero_button_url })} />
       <TextField label="Text on the button" maxLength={40} placeholder="Shop all products" value={design.hero_button_text} onChange={(e) => change({ hero_button_text: e.target.value })} />
+      {!['photo', 'center', 'middle', 'tall', 'frame'].includes(design.hero_layout) && (
+        <ColourField label="Colour behind it" value={design.hero_styles.box?.all.background} start={design.accent} onChange={(own) => change({ hero_styles: behind(design.hero_styles, own) }, 'hero colour')} />
+      )}
       <Check label="From one side of the screen to the other" checked={design.hero_wide} onChange={(hero_wide) => change({ hero_wide })} />
       <div className="border-t pt-4">
         <h3 className="mb-1 font-medium">More slides</h3>
@@ -258,9 +261,26 @@ export function FoundFields() {
   );
 }
 
-const Tone = ({ label = 'Colour behind it', value, onChange }: { label?: string; value: HomeSection['tone']; onChange: (tone: HomeSection['tone']) => void }) => (
-  <Pick label={label} value={value} options={{ none: 'None', soft: 'Soft colour', brand: 'Brand colour', second: 'Second colour', contrast: 'Turned around' }} onChange={onChange} />
+type ToneName = HomeSection['tone'];
+/** One of the colours of the store, or any other one. */
+const Tone = ({ label = 'Colour behind it', value, own, accent, onChange }: { label?: string; value: ToneName; own?: string; accent: string; onChange: (tone: ToneName, own?: string) => void }) => (
+  <div className="space-y-2">
+    <Pick
+      label={label}
+      value={own ? 'own' : value}
+      options={{ none: 'None', soft: 'Soft colour', brand: 'Brand colour', second: 'Second colour', contrast: 'Turned around', own: 'Your own colour' }}
+      onChange={(next) => (next === 'own' ? onChange('none', accent) : onChange(next))}
+    />
+    {own && <ColourInput label={`${label}: your own colour`} value={own} onChange={(colour) => onChange('none', colour)} />}
+  </div>
 );
+/** The look of a section or banner with another colour behind it. A colour from the store also replaces the one for phones. */
+function behind(styles: Storefront['hero_styles'], background?: string): Storefront['hero_styles'] {
+  const { all, phone } = styles.box ?? { all: {}, phone: {} };
+  const { background: _, ...rest } = all;
+  const { background: __, ...small } = phone;
+  return { ...styles, box: background ? { all: { ...rest, background }, phone } : { all: rest, phone: small } };
+}
 
 /** Opens the drawn examples of every arrangement. */
 const StyleButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
@@ -352,7 +372,7 @@ function Items<T>({ items, name, max, empty, onChange, children }: {
   );
 }
 
-export function SectionFields({ section, collections, onChange, onStyle }: { section: HomeSection; collections: Category[]; onChange: (section: HomeSection) => void; onStyle: () => void }) {
+export function SectionFields({ section, collections, accent, onChange, onStyle }: { section: HomeSection; collections: Category[]; accent: string; onChange: (section: HomeSection) => void; onStyle: () => void }) {
   const set = (changes: Partial<HomeSection>) => onChange({ ...section, ...changes } as HomeSection);
   const tree = categoryTree(collections);
   const chosen = section.type === 'collection' ? collections.find((c) => c.id === section.collection_id) : undefined;
@@ -366,7 +386,7 @@ export function SectionFields({ section, collections, onChange, onStyle }: { sec
       <Stack>
         <p className="text-muted-foreground">Your store fills this in. You can move it, give it a colour, and put other sections above or below it.</p>
         {!['product', 'intro', 'collection_products', 'account'].includes(section.name) && <TextField label="Heading" maxLength={80} placeholder="Standard" value={section.title} onChange={(e) => set({ title: e.target.value })} />}
-        <Tone value={section.tone} onChange={(tone) => set({ tone })} />
+        <Tone value={section.tone} own={section.styles.box?.all.background} accent={accent} onChange={(tone, own) => set({ tone, styles: behind(section.styles, own) })} />
         <Check label="From one side of the screen to the other" checked={section.wide} onChange={(wide) => set({ wide })} />
       </Stack>
     );
@@ -375,6 +395,7 @@ export function SectionFields({ section, collections, onChange, onStyle }: { sec
   return (
     <Stack>
       {layout && <StyleButton name={layout[1]} onClick={onStyle} />}
+      <Tone value={section.tone} own={section.styles.box?.all.background} accent={accent} onChange={(tone, own) => set({ tone, styles: behind(section.styles, own) })} />
       {section.type === 'collection' && (
         <>
           <SelectField label="Collection" value={chosen?.id ?? ''} onChange={(e) => set({ collection_id: e.target.value })}>
@@ -393,7 +414,7 @@ export function SectionFields({ section, collections, onChange, onStyle }: { sec
           </SelectField>
         </>
       )}
-      {section.type === 'free' && <Columns section={section} onChange={onChange} />}
+      {section.type === 'free' && <Columns accent={accent} section={section} onChange={onChange} />}
       {section.type !== 'free' && <TextField label="Heading" maxLength={80} placeholder={placeholder} value={section.title} onChange={(e) => set({ title: e.target.value })} />}
       {section.type === 'collections' && (
         <CheckList
@@ -498,7 +519,6 @@ export function SectionFields({ section, collections, onChange, onStyle }: { sec
           )}
         </>
       )}
-      <Tone value={section.tone} onChange={(tone) => set({ tone })} />
       <Check label="From one side of the screen to the other" checked={section.wide} onChange={(wide) => set({ wide })} />
     </Stack>
   );
@@ -531,7 +551,7 @@ export const RowPicker = ({ current, disabled, onPick }: { current?: string; dis
   </div>
 );
 
-function Columns({ section, onChange }: { section: Extract<HomeSection, { type: 'free' }>; onChange: (section: HomeSection) => void }) {
+function Columns({ section, accent, onChange }: { section: Extract<HomeSection, { type: 'free' }>; accent: string; onChange: (section: HomeSection) => void }) {
   const count = section.columns.length;
   const fits = (spans: number[]) => withColumns(section, spans).columns.every((c) => c.blocks.length <= MOST_BLOCKS);
   const setColumn = (at: number, changes: Partial<(typeof section.columns)[number]>) => onChange({ ...section, columns: section.columns.map((c, i) => (i === at ? { ...c, ...changes } : c)) });
@@ -550,7 +570,7 @@ function Columns({ section, onChange }: { section: Extract<HomeSection, { type: 
       )}
       {section.columns.map((c, i) => (
         <div key={i} className="space-y-3 rounded-lg border p-3">
-          <Tone label={count > 1 ? `Colour of column ${i + 1}` : 'Colour of the column'} value={c.tone} onChange={(tone) => setColumn(i, { tone })} />
+          <Tone label={count > 1 ? `Colour of column ${i + 1}` : 'Colour of the column'} value={c.tone} own={c.background} accent={accent} onChange={(tone, background) => setColumn(i, { tone, background })} />
           {count > 1 && <Check label="Everything in the middle of its height" checked={c.center} onChange={(center) => setColumn(i, { center })} />}
         </div>
       ))}
@@ -702,27 +722,30 @@ type Setting = keyof Style;
 const WORDS: Setting[] = ['size', 'weight', 'font', 'color', 'align', 'above', 'below', 'width'];
 const SHAPE: Setting[] = ['align', 'above', 'below', 'width'];
 
+/** What can be set for a block of a row. A block of text can be a box, and the text of another section cannot. */
+export const settingsOf = (block: Block): Setting[] => (block.type === 'text' ? ['background', ...WORDS] : SETTINGS[block.type]);
+
 /** What can be set for each kind of element. */
 export const SETTINGS: Record<string, Setting[]> = {
   box: ['background', 'color', 'align', 'above', 'below'],
   title: WORDS,
   text: WORDS,
-  heading: WORDS,
+  heading: ['background', ...WORDS],
   item_title: ['size', 'weight', 'font', 'color'],
   item_text: ['size', 'weight', 'font', 'color'],
   button: ['size', 'weight', 'font', 'background', 'color', 'align', 'above', 'below', 'width'],
   image: SHAPE,
   video: SHAPE,
-  product: SHAPE,
-  collection: SHAPE,
-  photos: SHAPE,
-  social: SHAPE,
-  tile: SHAPE,
-  icon: ['color', 'align', 'above', 'below', 'width'],
-  list: ['size', 'weight', 'font', 'color', 'above', 'below', 'width'],
-  quote: ['color', 'above', 'below', 'width'],
-  number: ['color', 'align', 'above', 'below', 'width'],
-  questions: ['color', 'above', 'below', 'width'],
+  product: ['background', ...SHAPE],
+  collection: ['background', ...SHAPE],
+  photos: ['background', ...SHAPE],
+  social: ['background', ...SHAPE],
+  tile: ['background', ...SHAPE],
+  icon: ['background', 'color', 'align', 'above', 'below', 'width'],
+  list: ['size', 'weight', 'font', 'background', 'color', 'above', 'below', 'width'],
+  quote: ['background', 'color', 'above', 'below', 'width'],
+  number: ['background', 'color', 'align', 'above', 'below', 'width'],
+  questions: ['background', 'color', 'above', 'below', 'width'],
   line: ['color', 'above', 'below', 'width'],
   space: [],
 };
@@ -756,6 +779,41 @@ function NumberField({ label, unit, min, max, value, inherited, onChange }: { la
   );
 }
 
+/** A colour from the picker, or typed as #f5c747. */
+function ColourInput({ label, value, id, onChange }: { label: string; value: string; id?: string; onChange: (value: string) => void }) {
+  const [typed, setTyped] = useState(value);
+  useEffect(() => setTyped((old) => (hex(old) === value.toLowerCase() ? old : value)), [value]);
+  return (
+    <div className="flex min-w-0 flex-1 gap-2">
+      <Input id={id} aria-label={id ? undefined : label} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="w-14 shrink-0 cursor-pointer p-1" />
+      <Input
+        aria-label={`${label}, as a code`}
+        value={typed}
+        maxLength={7}
+        spellCheck={false}
+        className="min-w-0 flex-1 font-mono"
+        onChange={(e) => {
+          const next = e.target.value.trim();
+          setTyped(next);
+          // Three letters may be on their way to six, so they count once the field is left.
+          if (next.replace('#', '').length === 6 && hex(next)) onChange(hex(next)!);
+        }}
+        onBlur={() => {
+          const next = hex(typed);
+          setTyped(next ?? value);
+          if (next && next !== value.toLowerCase()) onChange(next);
+        }}
+      />
+    </div>
+  );
+}
+/** "F5C747", "#f5c747" and "#fc4" as #rrggbb. */
+function hex(typed: string) {
+  const letters = typed.replace('#', '').toLowerCase();
+  if (/^[0-9a-f]{6}$/.test(letters)) return `#${letters}`;
+  return /^[0-9a-f]{3}$/.test(letters) ? `#${[...letters].map((l) => l + l).join('')}` : null;
+}
+
 function ColourField({ label, value, start, fixed, onChange }: { label: string; value?: string; start: string; /** There is always one */ fixed?: boolean; onChange: (value?: string) => void }) {
   return (
     <Field label={label}>
@@ -763,7 +821,7 @@ function ColourField({ label, value, start, fixed, onChange }: { label: string; 
         <div className="flex gap-2">
           {value ? (
             <>
-              <Input {...field} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="min-w-0 flex-1 cursor-pointer p-1" />
+              <ColourInput id={field.id} label={label} value={value} onChange={onChange} />
               {!fixed && (
                 <Button type="button" variant="outline" onClick={() => onChange(undefined)}>
                   Standard
@@ -805,6 +863,8 @@ export function LookFields({ own, settings, device, accent, onDevice, onChange }
     onChange(phone ? { ...look, phone: next } : { ...look, all: next });
   };
   const has = (setting: Setting) => settings.includes(setting);
+  const [words, back] = [style.color ?? wide.color, style.background ?? wide.background];
+  const hardToRead = words && back && contrast(words, back) < 4.5;
   const standard = phone ? 'Same as on a computer' : 'Standard';
   return (
     <Stack>
@@ -836,6 +896,11 @@ export function LookFields({ own, settings, device, accent, onDevice, onChange }
       )}
       {has('background') && <ColourField label="Colour behind it" value={style.background} start={wide.background ?? accent} onChange={(background) => set({ background })} />}
       {has('color') && <ColourField label="Colour of the text" value={style.color} start={wide.color ?? accent} onChange={(color) => set({ color })} />}
+      {has('background') && has('color') && hardToRead && (
+        <p role="status" className="rounded-md bg-muted px-3 py-2">
+          The text is hard to read on this colour. Make one of them lighter or darker.
+        </p>
+      )}
       {has('align') && (
         <Field label="Place">
           {(field) => (

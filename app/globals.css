@@ -265,7 +265,9 @@
   }
   .tone-brand,
   .tone-second,
-  .tone-contrast {
+  .tone-contrast,
+  .tone-own,
+  :is(.tone-brand, .tone-second, .tone-contrast, .tone-own) .tone-soft {
     background: var(--on);
     color: var(--words);
     --background: var(--on);
@@ -292,6 +294,21 @@
   .tone-contrast {
     --on: var(--ink);
     --words: var(--paper);
+  }
+  :is(.tone-brand, .tone-second, .tone-contrast, .tone-own) .tone-soft {
+    --on: var(--surface);
+    --words: var(--ink);
+  }
+  /* Picked by the owner. See paint() in lib/look.ts. */
+  .tone-own {
+    --on: var(--own);
+    --words: var(--own-ink);
+  }
+  @media (max-width: 639px) {
+    .tone-own {
+      --on: var(--own-phone);
+      --words: var(--own-phone-ink);
+    }
   }
   /* Words on a photo that was made darker. */
   .on-photo {

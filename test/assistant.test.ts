@@ -76,6 +76,16 @@ describe('the design assistant', () => {
     expect(content).not.toContain(PHOTO);
   });
 
+  it('can use any colour behind a section, until a tone takes its place', async () => {
+    const own = { do: 'change', id: 's1', changes: { styles: { box: { all: { background: '#f3e3d3', above: 40 } } } } };
+    answers({ reply: 'Done.', steps: [own] });
+    expect((await ask('A peach colour behind it')).data.changes.home_sections[0].styles.box.all).toEqual({ background: '#f3e3d3', above: 40 });
+    answers({ reply: 'Done.', steps: [own, { do: 'change', id: 's1', changes: { tone: 'brand' } }] });
+    const [section] = (await ask('No, my brand colour')).data.changes.home_sections;
+    expect(section).toMatchObject({ tone: 'brand', styles: { box: { all: { above: 40 } } } });
+    expect(section.styles.box.all).not.toHaveProperty('background');
+  });
+
   it('changes, adds, moves and removes sections by their id', async () => {
     const now = await design();
     answers({

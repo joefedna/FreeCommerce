@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
+import { isPainted } from '@/lib/look';
 import type { HomeSection } from '@/lib/shop-types';
 import { inPreview, read } from '@/lib/store';
 import { Stars } from './stars';
@@ -45,7 +46,7 @@ export async function Quotes({ section: s, titled, aside }: {
       </figure>
     );
   };
-  const card = cn('rounded-[calc(var(--radius)*1.4)] p-6', s.tone === 'none' ? 'tone-soft' : 'bg-card');
+  const card = cn('rounded-[calc(var(--radius)*1.4)] p-6', !isPainted(s) ? 'tone-soft' : 'bg-card');
   switch (s.layout) {
     case 'cards':
       return titled(<div className={cn('grid gap-4 sm:gap-6', shown.length > 1 && 'md:grid-cols-2', shown.length > 2 && 'lg:grid-cols-3')}>{shown.slice(0, 6).map((q) => one(q, { className: card }))}</div>);

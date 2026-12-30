@@ -101,8 +101,8 @@ export function Hero(props: Props) {
 
   switch (layout) {
     case 'words':
-      if (slide) return <div className="flex h-full min-h-96 flex-col justify-center rounded-xl bg-(--surface) p-6 sm:min-h-[34rem] sm:p-12">{words}</div>;
-      return <div className={first ? 'border-b pt-4 pb-12 sm:pt-12 sm:pb-16' : ''}>{words}</div>;
+      if (slide) return <div className={cn('flex h-full min-h-96 flex-col justify-center rounded-xl p-6 sm:min-h-[34rem] sm:p-12', !painted && 'bg-(--surface)')}>{words}</div>;
+      return <div className={first && !painted ? 'border-b pt-4 pb-12 sm:pt-12 sm:pb-16' : ''}>{words}</div>;
     case 'photo':
       return cover(words, { high: HIGH, place: 'items-end', shade: 'bg-linear-to-t from-black/80 via-black/50 to-black/15 sm:bg-linear-to-r' });
     case 'center':

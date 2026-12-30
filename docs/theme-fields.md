@@ -145,6 +145,7 @@ All sections have a `type` and these:
   - `span`: whole number, 1 to 12, usually `1`
   - `blocks`: list of up to 20 blocks
   - `tone`: `none`, `soft`, `brand`, `second`, `contrast`, usually `"none"`. The colour behind it
+  - `background`: colour. A colour of its own behind the column, instead of `tone`
   - `center`: `true` or `false`, usually `false`. Puts everything in the column in its middle
 - `middle`: `true` or `false`, usually `false`. Puts short columns halfway down the tall ones
 - `gap`: `none`, `small`, `normal`, usually `"normal"`. The space between the columns

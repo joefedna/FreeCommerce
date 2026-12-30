@@ -24,7 +24,7 @@ import { toSlug } from '../pages';
 import { Panel } from '../panel';
 import { Sortable, moved } from '../sortable';
 import { Check, Loading, Notice, TextField } from '../ui';
-import { FoundFields, BlockFields, FooterFields, HeaderFields, HeroFields, LogoFields, LookFields, RowPicker, SETTINGS, SectionFields, StyleFields, type Device } from './fields';
+import { FoundFields, BlockFields, FooterFields, HeaderFields, HeroFields, LogoFields, LookFields, RowPicker, SETTINGS, SectionFields, settingsOf, StyleFields, type Device } from './fields';
 import { StorePages } from './link-field';
 import { FooterMenus, TopMenu } from './menus';
 import { Assistant, isAsking, type Selected } from './assistant';
@@ -403,7 +403,7 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
           body: (
             <div className="space-y-6">
               <BlockFields key={`${at} ${el}`} block={block} collections={collections} onChange={editBlock} />
-              {SETTINGS[block.type].length > 0 && <LookFields own={block.look} settings={SETTINGS[block.type]} onChange={(look) => editBlock({ ...block, look })} {...looks} />}
+              {settingsOf(block).length > 0 && <LookFields own={block.look} settings={settingsOf(block)} onChange={(look) => editBlock({ ...block, look })} {...looks} />}
               {columns.length > 1 && (
                 <div className="flex flex-wrap gap-2">
                   {columns.map(
@@ -461,10 +461,10 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
                 ))}
               </div>
             )}
-            <SectionFields key={at} section={section} collections={collections} onChange={editSection} onStyle={() => setChoosing({ style: at })} />
+            <SectionFields key={at} section={section} collections={collections} accent={accent} onChange={editSection} onStyle={() => setChoosing({ style: at })} />
             <div>
               <h3 className="mb-3 font-medium">Look of the section</h3>
-              <LookFields key={at} own={section.styles.box} settings={SETTINGS.box} onChange={setLook('box')} {...looks} />
+              <LookFields key={at} own={section.styles.box} settings={size === 'phone' ? SETTINGS.box : SETTINGS.box.filter((s) => s !== 'background')} onChange={setLook('box')} {...looks} />
             </div>
             {section.type !== 'part' ? (
               <CopyAndRemove onDo={(action) => act(action, open.spot)} />

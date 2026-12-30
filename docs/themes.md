@@ -123,9 +123,9 @@ A page is a list of sections, up to 30. Each has a `type`, and most have a `layo
 | `contact` | Contact details of the store | `columns`, `card`, `photo` |
 | `video` | A video | `wide`, `side`, `frame` |
 
-Every section can have a `title`, a `tone` for the colour behind it (`none`, `soft`, `brand`, `second`, `contrast`) and `"wide": true` to reach both sides of the screen. `brand` is the accent, and `contrast` is the colour of the text with letters in the colour of the page. Shoppers do not see a section that has nothing to show, such as reviews in a store without any.
+Every section can have a `title`, a `tone` for the colour behind it (`none`, `soft`, `brand`, `second`, `contrast`) and `"wide": true` to reach both sides of the screen. `brand` is the accent, and `contrast` is the colour of the text with letters in the colour of the page. For any other colour, use `"styles": { "box": { "all": { "background": "#f3e3d3" } } }` in place of a `tone`: letters, cards and buttons on it stay readable. Such a colour does not change with the palette. Shoppers do not see a section that has nothing to show, such as reviews in a store without any.
 
-`free` is a row of up to six columns, each with a `span` for its width and a list of `blocks`: `heading`, `text`, `image`, `button`, `video`, `product`, `collection`, `tile`, `icon`, `list`, `quote`, `number`, `photos`, `questions`, `social`, `line`, `space`.
+`free` is a row of up to six columns, each with a `span` for its width, an optional `tone` or `background`, and a list of `blocks`: `heading`, `text`, `image`, `button`, `video`, `product`, `collection`, `tile`, `icon`, `list`, `quote`, `number`, `photos`, `questions`, `social`, `line`, `space`.
 
 All fields of every section and block, with their limits, are in [Fields of a theme](theme-fields.md).
 

@@ -26,6 +26,7 @@
 - 40 themes with their own colours, fonts, shapes and pages, all shown with your own products. You can upload your own, and copy a prompt that lets a coding agent such as Claude Code or Codex make one: see [docs/themes.md](docs/themes.md)
 - A design assistant that makes a theme, writes a page or changes whatever you click on, with your own OpenRouter, OpenAI or Anthropic keys. Choose between three GPT and three Claude models, or let Optimal Model pick one for each request
 - A Build page for themes, pages and menus. Over 100 ready-made elements, rows with up to six columns, and an editor for the menu at the top and the lists at the bottom. Product, collection, cart and account pages can be changed too
+- Any colour behind a section, a column, a block or the banner at the top. Letters, cards and buttons on it get colours that can be read
 - A logo as SVG or PNG, with its size on computers and phones
 - The address of the store is found by itself, and no longer entered by hand
 - An editor where you change your store on the page itself: type where the text stands, drag sections and blocks, build free-form sections with one to four columns, and give each element its own look on computers and phones. With undo, and a draft that shoppers do not see until you publish it. It replaces the Appearance page. New stores start with a clean, light page; stores that already run keep their look

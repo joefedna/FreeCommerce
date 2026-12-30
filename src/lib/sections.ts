@@ -51,7 +51,7 @@ export const ELEMENTS = ['box', 'title', 'text', 'button', 'image', 'item_title'
 export const Styles = z
   .record(z.enum(ELEMENTS), Look)
   .default({})
-  .openapi({ description: 'The look of the parts of a section. `box` is the section itself' });
+  .openapi({ description: 'The look of the parts of a section. `box` is the section itself, and its `background` is used instead of `tone`' });
 export type Styles = z.infer<typeof Styles>;
 
 const Title = z.string().trim().max(80).default('');
@@ -176,6 +176,7 @@ export const HomeSection = z.discriminatedUnion('type', [
           span: z.number().int().min(1).max(12).default(1),
           blocks: z.array(Block).max(20).default([]),
           tone: Tone,
+          background: Colour.optional().openapi({ description: 'A colour of its own behind the column, instead of `tone`' }),
           center: z.boolean().default(false).openapi({ description: 'Puts everything in the column in its middle' }),
         })
       )

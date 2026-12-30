@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { blockAt, moveBlock, newSection, withColumns, withText } from '../lib/admin/design';
-import { look } from '../lib/look';
+import { isPainted, look, paint } from '../lib/look';
 import { playable } from '../lib/video';
 import { HomeSection } from '../src/lib/sections';
 import { createStore, type Store } from './harness';
@@ -60,6 +60,8 @@ describe('pages with a design', () => {
     expect(await save({ ...words('x'), look: { all: { color: 'red;background:url(//x)' } } })).toBe(400);
     expect(await save({ ...words('x'), look: { all: { size: 5000 } } })).toBe(400);
     expect(await save({ ...words('x'), look: { all: { size: 48, color: '#102030' }, phone: { size: 28 } } })).toBe(200);
+    const column = async (background: string) => (await s.admin('PUT', '/v1/pages/about/design', { sections: [{ ...free([words('x')]), columns: [{ blocks: [words('x')], background }] }] })).status;
+    expect([await column('#f3e3d3'), await column('red'), await column('#fff;x:y')]).toEqual([200, 400, 400]);
     expect((await s.admin('PUT', '/v1/pages/about', { title: 'About' })).status).toBe(400);
   });
 });
@@ -99,6 +101,16 @@ describe('editing', () => {
       'data-p': 'size',
       style: { '--s-color': '#ffffff', '--s-background': '#101010', '--s-align': 'center', '--p-size': '20px' },
     });
+  });
+
+  it('puts any colour behind a section or a column, with letters that can be read', () => {
+    expect(paint()).toBeNull();
+    expect(paint({ all: { size: 20 }, phone: {} })).toBeNull();
+    expect(paint({ all: { background: '#101010' }, phone: {} })?.style).toEqual({ '--own': '#101010', '--own-ink': '#ffffff', '--own-phone': '#101010', '--own-phone-ink': '#ffffff' });
+    expect(paint({ all: { background: '#101010', color: '#ffeeaa' }, phone: { background: '#fff0dd' } })?.style).toMatchObject({ '--own-ink': '#ffeeaa', '--own-phone': '#fff0dd', '--own-phone-ink': '#1c1917' });
+    // Only on a phone: nothing changes on a computer.
+    expect(paint({ all: {}, phone: { background: '#101010' } })?.style).toMatchObject({ '--own': 'var(--paper)', '--own-phone': '#101010' });
+    expect([isPainted({ tone: 'none' }), isPainted({ tone: 'soft' }), isPainted({ tone: 'none', background: '#101010' }), isPainted({ tone: 'none', styles: { box: { all: { background: '#101010' }, phone: {} } } })]).toEqual([false, true, true, true]);
   });
 
   it('plays videos from YouTube and Vimeo, and files', () => {

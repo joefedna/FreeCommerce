@@ -145,9 +145,9 @@ SECTIONS
 Every section has: type, title (up to 80 letters), tone (${TONES.join(' | ')}: the colour behind it), wide (true reaches both sides of the screen), styles. These are the types with their own fields and usual values:
 ${kinds}
 "collection" shows products of one collection, "collections" shows the collections themselves, "products" shows the whole range. icon is one of: ${ICONS.join(', ')}.
-"free" is a row with columns next to each other: {span, blocks, tone, center}. span is the width compared with the others: 1 and 1 are halves, 1 and 2 are a third and two thirds. A block has a type, its fields, and "look": {"all": style, "phone": style}. Blocks: ${blocks}.
+"free" is a row with columns next to each other: {span, blocks, tone, background, center}. background is any #rrggbb colour, and is used instead of tone. span is the width compared with the others: 1 and 1 are halves, 1 and 2 are a third and two thirds. A block has a type, its fields, and "look": {"all": style, "phone": style}. Blocks: ${blocks}.
 On pages of the type "template", the sections of type "part" are what the store draws itself (${PARTS.join(', ')}). Never add or remove one that is there. Put other sections around them.
-styles is {element: {"all": style, "phone": style}} with the elements ${ELEMENTS.join(', ')}. box is the section itself. A style has any of: size (letters, 8 to 200 pixels), weight (normal | medium | bold), font, color, background, align (left | center | right), above and below (space in pixels), width (percent). Use styles for special wishes only. The look of the store does the rest.
+styles is {element: {"all": style, "phone": style}} with the elements ${ELEMENTS.join(', ')}. box is the section itself. When the owner wants a colour behind a section that is not one of the tones, give it as the background of box: the letters, cards and buttons in it then get colours that can be read. It is used instead of tone, until you set a tone. A block with a background becomes a box with space inside. A style has any of: size (letters, 8 to 200 pixels), weight (normal | medium | bold), font, color, background, align (left | center | right), above and below (space in pixels), width (percent). Use styles for special wishes only. The look of the store does the rest.
 
 WHAT THE OWNER POINTS AT
 The owner can click something and say "this", "here" or only "make it bigger". You are then told what it is.
@@ -335,7 +335,10 @@ export function perform(start: Storefront | PageDesign, place: Place, known: Kno
         const i = at(step.id);
         const now = list[i].section;
         if (step.changes.type && step.changes.type !== now.type) throw new Wrong('The type cannot change. Remove the section and add another one');
-        const styles = restyled(now.styles, step.changes.styles);
+        // A colour that was picked is used instead of a tone, so a new tone takes it away.
+        const { box } = now.styles;
+        const plain = step.changes.tone && box ? { ...now.styles, box: { all: { ...box.all, background: undefined }, phone: { ...box.phone, background: undefined } } } : now.styles;
+        const styles = restyled(plain, step.changes.styles);
         list[i] = { ...list[i], section: filled({ ...now, ...step.changes, styles }) };
         return put();
       }

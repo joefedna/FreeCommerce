@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
+import { isPainted } from '@/lib/look';
 import type { HomeSection, Store } from '@/lib/shop-types';
 import { inPreview } from '@/lib/store';
 import type { IconName } from '@/src/lib/layouts';
@@ -66,7 +67,7 @@ export function ContactSection({ section: s, store, heading }: { section: Extrac
     );
   }
   return (
-    <div className={cn('grid gap-x-14 gap-y-8 md:grid-cols-2', card && cn('mx-auto max-w-4xl rounded-[calc(var(--radius)*1.4)] p-6 sm:p-12', s.tone === 'none' ? 'tone-soft' : 'border-(length:--line,1px)'))}>
+    <div className={cn('grid gap-x-14 gap-y-8 md:grid-cols-2', card && cn('mx-auto max-w-4xl rounded-[calc(var(--radius)*1.4)] p-6 sm:p-12', !isPainted(s) ? 'tone-soft' : 'border-(length:--line,1px)'))}>
       {words}
       {list}
     </div>

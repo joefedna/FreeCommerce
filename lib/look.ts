@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Look, Style } from '@/src/lib/sections';
+import type { Look, Style, Styles } from '@/src/lib/sections';
 import { inkOn } from '@/src/lib/text';
 import { FONTS } from './theme';
 
@@ -34,4 +34,25 @@ export function look(own?: Look) {
   const all = names('s', own.all);
   const phone = names('p', own.phone);
   return { 'data-s': all, 'data-p': phone, style: style as CSSProperties };
+}
+
+/** Whether there is a colour behind a section or a column. */
+export const isPainted = ({ tone, styles, background }: { tone: string; styles?: Styles; background?: string }) =>
+  tone !== 'none' || Boolean(background || styles?.box?.all.background || styles?.box?.phone.background);
+
+/** A colour that was picked, with letters, cards and buttons that can be read on it. The rules are at .tone-own in globals.css. */
+export function paint(own?: Look) {
+  const { all, phone } = own ?? { all: {}, phone: {} };
+  if (!all.background && !phone.background) return null;
+  const on = all.background ?? 'var(--paper)';
+  const ink = all.color ?? (all.background ? inkOn(all.background) : 'var(--ink)');
+  return {
+    className: 'tone-own',
+    style: {
+      '--own': on,
+      '--own-ink': ink,
+      '--own-phone': phone.background ?? on,
+      '--own-phone-ink': phone.color ?? (phone.background ? inkOn(phone.background) : ink),
+    } as CSSProperties,
+  };
 }

@@ -3,11 +3,11 @@ import { cn } from 'cn';
 import { Link } from '@/components/link';
 import { Button } from '@/components/ui/button';
 import { collectionPath } from '@/lib/listing';
-import { look } from '@/lib/look';
+import { isPainted, look, paint } from '@/lib/look';
 import type { HomeSection, Product, Store } from '@/lib/shop-types';
 import { inPreview, readIfThere } from '@/lib/store';
 import { playable } from '@/lib/video';
-import type { Block } from '@/src/lib/sections';
+import type { Block, Style } from '@/src/lib/sections';
 import { waysToReach } from './contact-section';
 import { QuestionList } from './home-section';
 import { Icon } from './icon';
@@ -103,7 +103,24 @@ function Tile({ block, el, flush }: { block: Extract<Block, { type: 'tile' }>; e
   );
 }
 
-async function BlockView({ block, el, store, flush }: { block: Block; el: string; store: Store; flush: boolean }) {
+type BlockProps = { block: Block; el: string; store: Store; flush: boolean };
+
+/** A block on a colour of its own: the box takes the colour and the place, and the letters stay with the block. */
+function BlockView({ block, ...rest }: BlockProps) {
+  const colour = block.type === 'button' ? null : paint(block.look);
+  if (!colour) return <BlockItself block={block} {...rest} />;
+  const split = ({ size, weight, font, ...box }: Style) => [{ size, weight, font }, box];
+  const [letters, box] = split(block.look.all);
+  const [phoneLetters, phoneBox] = split(block.look.phone);
+  const looks = look({ all: box, phone: phoneBox });
+  return (
+    <div {...looks} style={{ ...looks.style, ...colour.style }} className={cn(colour.className, 'mt-4 p-5 first:mt-0 sm:p-6', !rest.flush && ROUND)}>
+      <BlockItself block={{ ...block, look: { all: letters, phone: phoneLetters } }} {...rest} />
+    </div>
+  );
+}
+
+async function BlockItself({ block, el, store, flush }: BlockProps) {
   const own = look(block.look);
   const at = `${el}.text`;
   const wrap = (children: ReactNode, className?: string) => (
@@ -253,23 +270,28 @@ export function FreeSection({ section, store }: { section: Extract<HomeSection, 
         phone === 'row' ? 'max-md:push-row md:grid' : phone === 'pairs' ? 'grid max-md:grid-cols-2' : 'grid',
         many ? 'md:max-lg:grid-cols-3 lg:grid-cols-(--columns)' : 'md:grid-cols-(--columns)',
         { none: '', small: 'gap-4 sm:gap-5', normal: 'gap-8 lg:gap-12' }[gap],
-        section.middle ? 'items-center' : columns.some((c) => c.tone !== 'none') ? 'items-stretch' : 'items-start'
+        section.middle ? 'items-center' : columns.some(isPainted) ? 'items-stretch' : 'items-start'
       )}
     >
-      {columns.map((column, c) => (
+      {columns.map((column, c) => {
+        const painted = isPainted(column);
+        const colour = paint({ all: { background: column.background }, phone: {} });
+        return (
         <div
           key={c}
+          style={colour?.style}
           data-col={preview ? c : undefined}
-          className={cn('min-w-0', phone === 'row' && 'max-md:w-64', column.tone !== 'none' && cn(`tone-${column.tone} p-6 sm:p-9`, !flush && ROUND), column.center && 'flex flex-col justify-center')}
+          className={cn('min-w-0', phone === 'row' && 'max-md:w-64', painted && cn(colour?.className ?? `tone-${column.tone}`, 'p-6 sm:p-9', !flush && ROUND), column.center && 'flex flex-col justify-center')}
         >
-          {column.blocks.map((block, b) => (preview || blockFilled(block)) && <BlockView key={b} block={block} el={`columns.${c}.blocks.${b}`} store={store} flush={flush && column.tone === 'none'} />)}
+          {column.blocks.map((block, b) => (preview || blockFilled(block)) && <BlockView key={b} block={block} el={`columns.${c}.blocks.${b}`} store={store} flush={flush && !painted} />)}
           {preview && column.blocks.length === 0 && (
             <button type="button" data-add={c} className="grid min-h-40 w-full place-items-center rounded-lg border border-dashed border-current/30 p-4 text-sm opacity-70 hover:opacity-100">
               Add something here
             </button>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

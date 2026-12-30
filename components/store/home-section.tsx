@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Link } from '@/components/link';
 import { Button } from '@/components/ui/button';
 import { collectionPath } from '@/lib/listing';
-import { look } from '@/lib/look';
+import { isPainted, look, paint } from '@/lib/look';
 import type { HomeSection as Section, ProductList as List, Store } from '@/lib/shop-types';
 import { inPreview, read } from '@/lib/store';
 import { playable } from '@/lib/video';
@@ -75,15 +75,18 @@ const fills = (s: Section) =>
 /** The section itself: its colour, the space in it, and how wide it is. */
 function Box({ section, children }: { section: Section; children: ReactNode }) {
   const own = section.styles.box;
-  const painted = section.tone !== 'none' || Boolean(own?.all.background || own?.phone.background);
+  const painted = isPainted(section);
+  const colour = paint(own);
+  const looks = look(own);
   const edge = fills(section);
   const thin = section.type === 'ticker';
   return (
     <div
       data-box
-      {...look(own)}
+      {...looks}
+      style={{ ...looks.style, ...colour?.style }}
       className={cn(
-        section.tone !== 'none' && `tone-${section.tone}`,
+        colour ? colour.className : section.tone !== 'none' && `tone-${section.tone}`,
         painted && !edge && !thin && 'painted',
         thin && 'overflow-hidden',
         section.wide ? cn('band', !painted && !edge && !thin && 'px-4 sm:px-6') : painted && 'overflow-hidden rounded-[calc(var(--radius)*1.4)]'
@@ -140,7 +143,7 @@ function filled(section: Section) {
 
 function Banner({ section: s }: { section: Of<'banner'> }) {
   return (
-    <Hero title={s.title} text={s.text} photo={s.image_url} more={s.more_images} layout={s.layout} painted={s.tone !== 'none'} button={{ text: s.button_text, url: s.button_url }} styles={s.styles} wide={s.wide} />
+    <Hero title={s.title} text={s.text} photo={s.image_url} more={s.more_images} layout={s.layout} painted={isPainted(s)} button={{ text: s.button_text, url: s.button_url }} styles={s.styles} wide={s.wide} />
   );
 }
 
@@ -272,7 +275,7 @@ function Story({ section: s }: { section: Of<'story'> }) {
       );
     case 'panel':
       return (
-        <div className={cn('grid overflow-hidden rounded-[calc(var(--radius)*1.4)] md:grid-cols-2', s.tone === 'none' && 'tone-soft')}>
+        <div className={cn('grid overflow-hidden rounded-[calc(var(--radius)*1.4)] md:grid-cols-2', !isPainted(s) && 'tone-soft')}>
           {photo(cn('h-full min-h-72 rounded-none', right && 'md:order-last'))}
           <div className="flex min-w-0 flex-col justify-center p-6 sm:p-12">{words}</div>
         </div>
@@ -338,7 +341,7 @@ function TextSection({ section: s }: { section: Of<'text'> }) {
       );
     case 'card':
       return (
-        <div className={cn('mx-auto max-w-3xl rounded-[calc(var(--radius)*1.4)] p-6 sm:p-12', center && 'text-center', s.tone === 'none' ? 'tone-soft' : 'border-(length:--line,1px)')}>
+        <div className={cn('mx-auto max-w-3xl rounded-[calc(var(--radius)*1.4)] p-6 sm:p-12', center && 'text-center', !isPainted(s) ? 'tone-soft' : 'border-(length:--line,1px)')}>
           <Heading section={s} />
           <Text section={s} hint={hint} />
           <Action section={s} className={center ? 'mx-auto' : ''} />
@@ -399,7 +402,7 @@ function Points({ section: s }: { section: Of<'points'> }) {
         <Titled section={s}>
           <ul className={cn('grid gap-4 sm:gap-6', across)}>
             {items.map((p) => (
-              <li key={p.i} className={cn('min-w-0 rounded-[calc(var(--radius)*1.4)] p-6', s.tone === 'none' ? 'tone-soft' : 'bg-card')}>
+              <li key={p.i} className={cn('min-w-0 rounded-[calc(var(--radius)*1.4)] p-6', !isPainted(s) ? 'tone-soft' : 'bg-card')}>
                 <Icon name={p.icon} className="mb-6 size-7 text-primary" />
                 {title(p.i, p.title, 'type-small')}
                 {line(p.i, p.text)}
@@ -505,7 +508,7 @@ export function QuestionList({ items, at, layout = 'lines', own }: { items: { qu
             {ask(q)}
             <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
-          {answer(q, 'mb-5 max-w-prose')}
+          {answer(q, 'pb-5 max-w-prose')}
         </details>
       ))}
     </div>
@@ -607,7 +610,7 @@ function Numbers({ section: s }: { section: Of<'numbers'> }) {
     <Titled section={s}>
       <dl className={cn('grid gap-6 sm:gap-10', { 1: '', 2: 'grid-cols-2', 3: 'sm:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4' }[items.length] ?? 'grid-cols-2 lg:grid-cols-3', s.layout === 'cards' && 'sm:gap-6')}>
         {items.map((n) => (
-          <div key={n.i} className={cn('flex min-w-0 flex-col-reverse justify-end', s.layout === 'cards' && cn('rounded-[calc(var(--radius)*1.4)] p-6', s.tone === 'none' ? 'tone-soft' : 'bg-card'), s.layout === 'row' && 'border-l-(length:--line,1px) border-current/40 pl-5')}>
+          <div key={n.i} className={cn('flex min-w-0 flex-col-reverse justify-end', s.layout === 'cards' && cn('rounded-[calc(var(--radius)*1.4)] p-6', !isPainted(s) ? 'tone-soft' : 'bg-card'), s.layout === 'row' && 'border-l-(length:--line,1px) border-current/40 pl-5')}>
             <Words as="dt" text={n.label} hint="What it counts" at={`items.${n.i}.label`} el="item_text" max={120} own={s.styles.item_text} className="mt-1.5 text-sm break-words opacity-85" />
             <Words as="dd" text={n.value} hint="1,200" at={`items.${n.i}.value`} el="item_title" max={20} own={s.styles.item_title} className={cn(s.layout === 'big' ? 'type-hero' : 'type-big', 'tabular-nums')} />
           </div>
@@ -623,7 +626,7 @@ function Steps({ section: s }: { section: Of<'steps'> }) {
   const body = (
     <ol className={list ? 'space-y-8' : cn('grid gap-x-10 gap-y-8', { 2: 'sm:grid-cols-2', 4: 'sm:grid-cols-2 lg:grid-cols-4' }[items.length] ?? 'md:grid-cols-3', s.layout === 'cards' && 'gap-4 sm:gap-6')}>
       {items.map((p, n) => (
-        <li key={p.i} className={cn('min-w-0', list && 'flex gap-5', s.layout === 'cards' && cn('rounded-[calc(var(--radius)*1.4)] p-6', s.tone === 'none' ? 'tone-soft' : 'bg-card'), s.layout === 'row' && 'border-t-(length:--line,1px) border-current/50 pt-4')}>
+        <li key={p.i} className={cn('min-w-0', list && 'flex gap-5', s.layout === 'cards' && cn('rounded-[calc(var(--radius)*1.4)] p-6', !isPainted(s) ? 'tone-soft' : 'bg-card'), s.layout === 'row' && 'border-t-(length:--line,1px) border-current/50 pt-4')}>
           <span aria-hidden className={cn('font-heading text-lg tabular-nums', list ? 'grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground' : 'text-primary')}>
             {n + 1}
           </span>
@@ -690,7 +693,7 @@ function CountdownSection({ section: s }: { section: Of<'countdown'> }) {
   const clock = <Countdown to={s.ends_at} large={s.layout !== 'bar'} preview={inPreview()} />;
   if (s.layout === 'bar') {
     return (
-      <div className={cn('flex flex-wrap items-center justify-between gap-x-10 gap-y-5', s.tone === 'none' && 'tone-soft rounded-[calc(var(--radius)*1.4)] p-6')}>
+      <div className={cn('flex flex-wrap items-center justify-between gap-x-10 gap-y-5', !isPainted(s) && 'tone-soft rounded-[calc(var(--radius)*1.4)] p-6')}>
         <div className="min-w-0 flex-1 basis-64">{words}</div>
         {clock}
         <Action section={s} className="mt-0" />
@@ -815,7 +818,7 @@ export async function HomeSection({ section, store, part, parts = {} }: { sectio
   if (!ready && !preview) return null;
   const shown = await content(section, store, parts);
   if (!shown && !preview) return null;
-  const painted = section.tone !== 'none' || fills(section);
+  const painted = isPainted(section) || fills(section);
   return (
     <section data-part={part} data-section={section.type} data-layout={'layout' in section ? section.layout : undefined} data-band={(section.wide && painted) || undefined} data-fixed={(section.type === 'part' && preview) || undefined}>
       <Box section={section}>
