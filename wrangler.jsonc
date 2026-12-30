@@ -1,0 +1,43 @@
+{
+  "name": "freecommerce",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MERCHANT",
+        "class_name": "MerchantDO"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["MerchantDO"]
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "freecommerce-files"
+    }
+  ],
+
+  // Email through Cloudflare. The domain you send from has to be set up once: see "Email" in README.md.
+  "send_email": [{ "name": "EMAIL" }],
+
+  // Scripts, styles and fonts of the pages, made by "npm run build".
+  "assets": { "binding": "ASSETS", "not_found_handling": "none" },
+
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
+
+  "dev": {
+    "port": 8787
+  }
+}

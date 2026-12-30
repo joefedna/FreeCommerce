@@ -1,0 +1,5 @@
+# Copy to .dev.vars to try this on your computer. On Cloudflare it is a secret of the Worker.
+# Choose a random text of at least 16 characters. It proves that the store is yours.
+SETUP_CODE=""
+# At least 32 random characters. It encrypts the keys of your payment gateway in the database. Save it somewhere safe.
+SECRETS_KEY=""

@@ -1,0 +1,10 @@
+{
+  "name": "Point of sale",
+  "short_name": "POS",
+  "start_url": "/pos",
+  "scope": "/pos",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "icons": [{ "src": "/pos-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

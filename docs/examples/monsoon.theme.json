@@ -1,0 +1,103 @@
+{
+  "format": "freecommerce-theme",
+  "version": 1,
+  "id": "monsoon",
+  "name": "Monsoon",
+  "description": "Rain on a tin roof. Slate, wet leaves and one yellow umbrella.",
+  "author": "FreeCommerce",
+  "license": "MIT",
+  "release": "1.0.0",
+  "palettes": [
+    {
+      "id": "slate",
+      "name": "Slate",
+      "theme": "light",
+      "accent": "#1f4b43",
+      "colors": {
+        "background": "#eef2f3",
+        "surface": "#dde5e7",
+        "text": "#16242a",
+        "quiet": "#4a5c63",
+        "line": "#bccacd",
+        "second": "#f4c22b"
+      }
+    },
+    {
+      "id": "cloudburst",
+      "name": "Cloudburst",
+      "theme": "dark",
+      "accent": "#f4c22b",
+      "colors": {
+        "background": "#15232a",
+        "surface": "#20333c",
+        "text": "#eaf1f2",
+        "quiet": "#a9bcc2",
+        "line": "#38505a",
+        "second": "#2f7d6d"
+      }
+    }
+  ],
+  "look": {
+    "heading_font": "fraunces",
+    "corners": "soft",
+    "character": {
+      "body_font": "figtree",
+      "heading_size": "large",
+      "buttons": "pill",
+      "cards": "plain",
+      "photos": "portrait",
+      "header": "center",
+      "footer": "columns",
+      "product": "left"
+    }
+  },
+  "css": ".store-header { box-shadow: 0 1px 0 var(--second); }",
+  "home": {
+    "hero": {
+      "layout": "overlap",
+      "title": "Made for the wet months",
+      "text": "A line about what you sell, and why it suits the weather.",
+      "button_text": "Shop everything"
+    },
+    "sections": [
+      { "type": "collections", "title": "Where to start", "layout": "overlay", "per_row": 3 },
+      { "type": "collection", "limit": 4 },
+      {
+        "type": "free",
+        "tone": "soft",
+        "middle": true,
+        "columns": [
+          {
+            "span": 2,
+            "blocks": [
+              { "type": "heading", "text": "Dry by the time the tea is ready" },
+              { "type": "text", "text": "Tell shoppers what makes your material different." },
+              { "type": "button", "text": "Read more", "url": "/pages/our-story" }
+            ]
+          },
+          { "span": 1, "blocks": [{ "type": "image" }] }
+        ]
+      }
+    ]
+  },
+  "templates": {
+    "product": [
+      { "type": "part", "name": "product" },
+      { "type": "points", "layout": "strip", "items": [{ "icon": "package", "title": "Say how you pack your parcels" }] },
+      { "type": "part", "name": "reviews" },
+      { "type": "part", "name": "related" }
+    ]
+  },
+  "pages": [
+    {
+      "slug": "our-story",
+      "title": "Our story",
+      "text": "Who you are and what you stand for",
+      "show_title": false,
+      "sections": [
+        { "type": "banner", "layout": "poster", "title": "It started in July", "text": "A few words about who you are." },
+        { "type": "text", "layout": "columns", "title": "How we work", "text": "Say where your products come from." }
+      ]
+    }
+  ]
+}

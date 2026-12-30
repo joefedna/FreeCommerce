@@ -1,0 +1,86 @@
+{
+  "name": "freecommerce",
+  "version": "0.1.0",
+  "description": "Open-source commerce backend for Indian payment gateways. Choose a gateway, add your keys, start selling.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "deploy": "wrangler deploy",
+    "db:seed": "tsx scripts/seed.ts",
+    "test": "vite build && vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/baloo-2": "^6.0.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/cormorant-garamond": "^6.0.1",
+    "@fontsource-variable/eczar": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/fraunces": "^6.0.2",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/karla": "^6.0.0",
+    "@fontsource-variable/libre-caslon-text": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/nunito": "^6.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.1",
+    "@fontsource-variable/syne": "^6.0.0",
+    "@fontsource-variable/work-sans": "^6.0.1",
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/mukta": "^6.0.0",
+    "@fontsource/rozha-one": "^6.0.0",
+    "@hono/swagger-ui": "^0.5.3",
+    "@hono/zod-openapi": "^0.18.3",
+    "@tanstack/react-query": "^5.109.0",
+    "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
+    "hono": "^4.6.0",
+    "input-otp": "^1.5.0",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "recharts": "^3.8.0",
+    "tw-animate-css": "^1.5.0",
+    "uqr": "^0.1.3",
+    "vinext": "^1.4.9",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.50.0",
+    "@cloudflare/workers-types": "^4.20251224.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "esbuild": "0.27.0",
+    "miniflare": "4.20251217.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "workerd": "1.20261225.1",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "Make up a random text of at least 16 characters and keep it, for example in your password manager. You enter it once to claim your new store, and again if you ever lose your password."
+      },
+      "MERCHANT": {
+        "description": "The database of your store: products, orders, customers and settings."
+      },
+      "IMAGES": {
+        "description": "Product photos and files that you sell. Needs R2 to be turned on in your Cloudflare account."
+      }
+    }
+  }
+}

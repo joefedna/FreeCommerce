@@ -1,0 +1,686 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/playfair-display';
+@import '@fontsource-variable/bricolage-grotesque';
+/* For the themes of the store. A browser only loads the letters that a page uses. */
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/work-sans';
+@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/karla';
+@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/syne';
+@import '@fontsource-variable/baloo-2';
+@import '@fontsource-variable/eczar';
+@import '@fontsource-variable/cormorant-garamond';
+@import '@fontsource-variable/libre-caslon-text';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource/anton';
+@import '@fontsource/rozha-one';
+@import '@fontsource/mukta/400.css';
+@import '@fontsource/mukta/500.css';
+@import '@fontsource/mukta/700.css';
+
+@source '../components';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --body-font: 'Inter Variable', 'Noto Sans', system-ui, sans-serif;
+  --surface: oklch(0.97 0 0);
+  --ink: oklch(0.145 0 0);
+  --paper: oklch(1 0 0);
+  --heading-font: 'Geist Variable', 'Inter Variable', 'Noto Sans', system-ui, sans-serif;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.22 27);
+  --success: oklch(0.5 0.13 150);
+  --warning: oklch(0.53 0.12 70);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.87 0 0);
+  --ring: oklch(0.6 0 0);
+  --chart-1: oklch(0.55 0.17 255);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.95 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.6 0 0);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: oklch(0.24 0 0);
+  --ink: oklch(0.985 0 0);
+  --paper: oklch(0.145 0 0);
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.78 0.16 150);
+  --warning: oklch(0.83 0.14 80);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.6 0 0);
+  --chart-1: oklch(0.7 0.14 255);
+  --sidebar: oklch(0.175 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.922 0 0);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.6 0 0);
+}
+
+@theme inline {
+  --font-sans: var(--body-font);
+  --font-heading: var(--heading-font);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-heading tracking-tight;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Fingers need bigger targets than a mouse does. */
+  @media (pointer: coarse) {
+    [data-variant][data-size]:is(button, a):not([data-size*='xs']),
+    [data-slot='input'],
+    [data-slot='input-group'],
+    [data-slot='select-trigger'],
+    [data-slot='native-select'],
+    [data-slot='tabs-trigger'],
+    [data-slot='sidebar-menu-button'],
+    [data-slot='dropdown-menu-item'] {
+      min-height: 2.75rem;
+    }
+    [data-variant][data-size^='icon']:is(button, a):not([data-size*='xs']) {
+      min-width: 2.75rem;
+    }
+  }
+}
+
+/* A row that is pushed sideways. */
+@utility push-row {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.75rem;
+  scrollbar-width: thin;
+  & > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+}
+
+/* ============================================================
+   THE STORE
+   Themes set the variables in lib/theme.ts and the data attributes on .store. The class names
+   here are the ones that the styles of an uploaded theme can use. See docs/themes.md.
+   ============================================================ */
+@layer components {
+  /* Headings, from the largest to the smallest. */
+  .type-hero,
+  .type-big,
+  .type-mid,
+  .type-title,
+  .type-small {
+    font-family: var(--heading-font);
+    font-size: calc(var(--type) * var(--grow, 1));
+    font-weight: var(--heading-weight, 600);
+    letter-spacing: var(--heading-spacing, -0.025em);
+    text-transform: var(--heading-case, none);
+    line-height: 1.12;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .type-hero {
+    --type: 2.25rem;
+    --grow: var(--heading-scale, 1);
+    line-height: 1.02;
+  }
+  .type-big {
+    --type: 1.875rem;
+    --grow: var(--heading-scale, 1);
+    line-height: 1.06;
+  }
+  .type-mid {
+    --type: 1.875rem;
+    --grow: var(--title-scale, 1);
+  }
+  .type-title {
+    --type: 1.5rem;
+    --grow: var(--title-scale, 1);
+    line-height: 1.2;
+  }
+  .type-small {
+    --type: 1.125rem;
+    line-height: 1.3;
+  }
+  @media (min-width: 640px) {
+    .type-hero {
+      --type: 3.75rem;
+    }
+    .type-big {
+      --type: 3rem;
+    }
+    .type-mid {
+      --type: 2.25rem;
+    }
+    .type-title {
+      --type: 1.875rem;
+    }
+    .type-small {
+      --type: 1.25rem;
+    }
+  }
+  @media (max-width: 639px) {
+    .type-hero,
+    .type-big {
+      --grow: calc(1 + (var(--heading-scale, 1) - 1) * 0.55);
+    }
+  }
+
+  /* A colour behind something. Everything inside gets colours that can be read on it. */
+  .tone-soft {
+    background: var(--surface);
+    --muted: color-mix(in oklab, var(--ink) 7%, var(--surface));
+    --card: var(--paper);
+  }
+  .tone-brand,
+  .tone-second,
+  .tone-contrast {
+    background: var(--on);
+    color: var(--words);
+    --background: var(--on);
+    --foreground: var(--words);
+    --card: color-mix(in oklab, var(--words) 9%, var(--on));
+    --card-foreground: var(--words);
+    --muted: color-mix(in oklab, var(--words) 12%, var(--on));
+    --muted-foreground: color-mix(in oklab, var(--words) 82%, var(--on));
+    --border: color-mix(in oklab, var(--words) 32%, var(--on));
+    --input: color-mix(in oklab, var(--words) 45%, var(--on));
+    --primary: var(--words);
+    --primary-foreground: var(--on);
+    --accent: color-mix(in oklab, var(--words) 12%, var(--on));
+    --accent-foreground: var(--words);
+  }
+  .tone-brand {
+    --on: var(--brand);
+    --words: var(--brand-ink);
+  }
+  .tone-second {
+    --on: var(--second);
+    --words: var(--second-ink);
+  }
+  .tone-contrast {
+    --on: var(--ink);
+    --words: var(--paper);
+  }
+  /* Words on a photo that was made darker. */
+  .on-photo {
+    color: #fff;
+    --foreground: #fff;
+    --muted-foreground: rgb(255 255 255 / 0.85);
+    --border: rgb(255 255 255 / 0.5);
+    --primary: var(--photo-button);
+    --primary-foreground: var(--photo-button-text);
+  }
+
+  .page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--page, 80rem);
+    padding-inline: 1rem;
+  }
+  .sections > * + * {
+    margin-top: calc(3.5rem * var(--space, 1));
+  }
+  /* Two coloured bands next to each other have no gap between them. */
+  .sections > [data-band] + [data-band] {
+    margin-top: 0;
+  }
+  .sections > [data-band]:first-child {
+    margin-top: calc(var(--page-top, 2rem) * -1);
+  }
+  .sections > [data-band]:last-child {
+    margin-bottom: calc(var(--page-top, 2rem) * -1);
+  }
+  .examples [data-unfilled] {
+    display: none;
+  }
+  .band {
+    margin-inline: calc(50% - var(--screen, 100vw) / 2);
+  }
+  .painted {
+    padding: calc(1.5rem * var(--space, 1)) 1.5rem;
+  }
+  .band.painted {
+    padding-block: calc(2.5rem * var(--space, 1));
+    padding-inline: 1rem;
+  }
+  .photo {
+    border-radius: calc(var(--radius) * 1.4);
+    object-fit: cover;
+    background: var(--muted);
+  }
+  .arch {
+    border-radius: 999px 999px 0 0;
+    object-fit: cover;
+    background: var(--muted);
+  }
+  @media (min-width: 640px) {
+    .page {
+      padding-inline: 1.5rem;
+    }
+    .sections > * + * {
+      margin-top: calc(5rem * var(--space, 1));
+    }
+    .painted {
+      padding: calc(3rem * var(--space, 1)) 3rem;
+    }
+    .band.painted {
+      padding-block: calc(4rem * var(--space, 1));
+      padding-inline: 1.5rem;
+    }
+    .store {
+      --page-top: 2.5rem;
+    }
+  }
+
+  /* Products */
+  .product-photo {
+    aspect-ratio: var(--photo-shape, 1);
+  }
+}
+
+/* Cards and buttons of a theme. They come after the classes of the components, so they win, but anything that
+   was chosen for one element, and the styles that come with a theme, win from them. */
+:where(.store[data-cards='center'] .product-words, .store[data-cards='center'] .collection-words) {
+  text-align: center;
+  & > * {
+    justify-content: center;
+  }
+}
+:where(.store:is([data-cards='boxed'], [data-cards='raised'], [data-cards='line']) .product-card) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+  & .product-link {
+    flex: 1;
+    border-radius: 0;
+  }
+  & .product-photo {
+    margin-bottom: 0;
+    border-radius: 0;
+  }
+  & .product-words {
+    padding: 0.75rem 0.875rem 1rem;
+  }
+}
+:where(.store[data-cards='boxed'] .product-card) {
+  border: var(--line, 1px) solid var(--border);
+  border-radius: calc(var(--radius) * 1.2);
+}
+:where(.store[data-cards='line'] .product-card) {
+  border: var(--line, 1px) solid var(--border);
+  background: transparent;
+}
+:where(.store[data-cards='raised'] .product-card) {
+  border-radius: calc(var(--radius) * 1.4);
+  box-shadow: 0 4px 0 var(--border);
+}
+:where(.store[data-cards='overlay'] .product-card .product-words) {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3.5rem 1rem 1rem;
+  color: #fff;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.5) 45%, transparent);
+  border-radius: 0 0 calc(var(--radius) * 1.4) calc(var(--radius) * 1.4);
+  --muted-foreground: rgb(255 255 255 / 0.85);
+  --success: #8fe3ae;
+}
+:where(.store[data-cards='overlay'] .product-card .product-photo) {
+  margin-bottom: 0;
+}
+
+/* Buttons */
+:where(.store[data-buttons='pill'] [data-slot='button']:not([data-size^='icon'])) {
+  border-radius: 999px;
+}
+:where(.store:is([data-buttons='square'], [data-buttons='line']) [data-slot='button']:not([data-size^='icon'])) {
+  border-radius: 0;
+}
+:where(.store[data-buttons='line'] .sections > :not([data-section='part']) [data-slot='button'][data-variant='default']:not(.solid)) {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid currentColor;
+  &:hover {
+    background: var(--foreground);
+    color: var(--background);
+  }
+}
+:where(.store[data-buttons='line'] .on-photo [data-slot='button'][data-variant='default']:not(.solid):hover) {
+  background: #fff;
+  color: #111;
+}
+:where(.store[data-buttons='raised'] [data-slot='button'][data-variant='default']:not([data-size^='icon'])) {
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--primary) 70%, #000);
+  &:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 color-mix(in oklab, var(--primary) 70%, #000);
+  }
+}
+
+@layer components {
+  /* What is drawn along the header and the footer. --edge is the colour of what it hangs from. */
+  .edge {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    pointer-events: none;
+  }
+  .edge-up {
+    top: auto;
+    bottom: 100%;
+    rotate: 180deg;
+  }
+  .store[data-edge='scallop'] .edge {
+    height: 11px;
+    background: var(--edge);
+    mask: radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 50% 0 / 22px 11px repeat-x;
+  }
+  .store[data-edge='zigzag'] .edge {
+    height: 8px;
+    background: var(--edge);
+    mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 50% 0 / 16px 8px repeat-x;
+  }
+  .store[data-edge='stitch'] .edge {
+    height: 2px;
+    margin-block: -8px;
+    background: repeating-linear-gradient(90deg, var(--second) 0 11px, transparent 11px 18px);
+  }
+  .store[data-edge='double'] .edge {
+    height: 6px;
+    border-block: 1px solid var(--foreground);
+    border-bottom-width: 3px;
+    background: var(--background);
+  }
+  .store[data-edge='checks'] .edge {
+    height: 16px;
+    background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px;
+  }
+  /* Words that pass by. */
+  .ticker {
+    display: flex;
+    overflow: hidden;
+    & > * {
+      display: flex;
+      flex: 0 0 auto;
+      min-width: 100%;
+      justify-content: space-around;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ticker > * {
+      animation: pass 30s linear infinite;
+    }
+    .ticker:hover > * {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes pass {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+/* What was chosen for one element on the design page. See lib/look.ts. These come after the
+   classes, so they win. The ones for phones come last. */
+[data-s~='size'] {
+  font-size: var(--s-size);
+}
+[data-s~='weight'] {
+  font-weight: var(--s-weight);
+}
+[data-s~='font'] {
+  font-family: var(--s-font);
+}
+[data-s~='color'] {
+  color: var(--s-color);
+  opacity: 1;
+}
+[data-s~='background'] {
+  background: var(--s-background);
+}
+[data-s~='align'] {
+  text-align: var(--s-align);
+}
+[data-s~='to-left'] {
+  margin-inline: 0 auto;
+}
+[data-s~='to-center'] {
+  margin-inline: auto;
+}
+[data-s~='to-right'] {
+  margin-inline: auto 0;
+}
+[data-s~='above'] {
+  margin-top: var(--s-above);
+}
+[data-s~='below'] {
+  margin-bottom: var(--s-below);
+}
+[data-s~='width'] {
+  width: var(--s-width);
+  max-width: none;
+}
+/* The space of a section is inside it, so that its colour covers it. */
+[data-box][data-s~='above'] {
+  margin-top: 0;
+  padding-top: var(--s-above);
+}
+[data-box][data-s~='below'] {
+  margin-bottom: 0;
+  padding-bottom: var(--s-below);
+}
+[data-slot='button']:is([data-s~='size'], [data-p~='size']) {
+  height: auto;
+  padding: 0.6em 1.4em;
+}
+[data-slot='button']:is([data-s~='background'], [data-p~='background']):hover {
+  opacity: 0.9;
+}
+@media (max-width: 639px) {
+  /* Big letters get smaller by themselves. */
+  [data-s~='size'] {
+    font-size: min(var(--s-size), 1rem + var(--s-size) * 0.5);
+  }
+  [data-p~='size'] {
+    font-size: var(--p-size);
+  }
+  [data-p~='weight'] {
+    font-weight: var(--p-weight);
+  }
+  [data-p~='font'] {
+    font-family: var(--p-font);
+  }
+  [data-p~='color'] {
+    color: var(--p-color);
+    opacity: 1;
+  }
+  [data-p~='background'] {
+    background: var(--p-background);
+  }
+  [data-p~='align'] {
+    text-align: var(--p-align);
+  }
+  [data-p~='to-left'] {
+    margin-inline: 0 auto;
+  }
+  [data-p~='to-center'] {
+    margin-inline: auto;
+  }
+  [data-p~='to-right'] {
+    margin-inline: auto 0;
+  }
+  [data-p~='above'] {
+    margin-top: var(--p-above);
+  }
+  [data-p~='below'] {
+    margin-bottom: var(--p-below);
+  }
+  [data-p~='width'] {
+    width: var(--p-width);
+    max-width: none;
+  }
+  [data-box][data-p~='above'] {
+    margin-top: 0;
+    padding-top: var(--p-above);
+  }
+  [data-box][data-p~='below'] {
+    margin-bottom: 0;
+    padding-bottom: var(--p-below);
+  }
+}
+
+/* Text on the design page that nobody has written yet, and text that is being written. */
+[data-hint]:empty::before {
+  content: attr(data-hint);
+  opacity: 0.5;
+}
+[data-edit] {
+  cursor: text;
+}
+[data-edit][contenteditable] {
+  outline: none;
+  min-width: 1ch;
+  user-select: text;
+}
+
+/* What people write in the product editor, there and in the store. */
+@layer components {
+  .rich-text {
+    @apply leading-relaxed break-words;
+    & > * + * {
+      @apply mt-3;
+    }
+    & :is(h2, h3, h4) {
+      @apply font-heading leading-snug font-semibold;
+    }
+    & h2 {
+      @apply mt-6 text-lg;
+    }
+    & h3,
+    & h4 {
+      @apply mt-5 text-base;
+    }
+    & > :first-child {
+      @apply mt-0;
+    }
+    & ul {
+      @apply list-disc pl-5;
+    }
+    & ol {
+      @apply list-decimal pl-5;
+    }
+    & li + li {
+      @apply mt-1;
+    }
+    & a {
+      @apply underline underline-offset-4;
+    }
+    & img {
+      @apply h-auto max-w-full rounded-lg;
+    }
+    & blockquote {
+      @apply border-l-2 pl-4 text-muted-foreground;
+    }
+    & table {
+      @apply block w-full overflow-x-auto text-sm;
+    }
+    & :is(th, td) {
+      @apply border px-3 py-2 text-left align-top;
+    }
+  }
+}

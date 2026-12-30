@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Marketing site (separate repo)
+site/
+
+# Build
+dist/
+.next/
+.vinext/
+next-env.d.ts
+.wrangler/
+
+# Environment
+.env
+.env.local
+.dev.vars
+wrangler.local.jsonc
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
