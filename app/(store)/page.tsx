@@ -49,7 +49,7 @@ export default async function Home() {
         aria-label={many ? 'Highlights' : undefined}
       >
         {many ? (
-          <HeroSlider still={inPreview() || inFitting()} wide={look.hero_wide} under={LOOSE.includes(look.hero_layout)} beside={/^(side|halves)/.test(look.hero_layout)}>
+          <HeroSlider still={inPreview() || inFitting()} wide={look.hero_wide} edge={look.hero_wide && FILLED.includes(look.hero_layout)} under={LOOSE.includes(look.hero_layout) || look.hero_layout === 'side'} beside={look.hero_layout.startsWith('halves')}>
             {first}
             {look.hero_slides.map((s, i) => (
               <Hero

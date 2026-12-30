@@ -19,7 +19,12 @@ import { ScaledFrame } from './design/scaled-frame';
 import { Swatches } from './design/swatches';
 import { Panel } from './panel';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, CopyButton, Loading, Notice, TextArea, Views } from './ui';
+import { Check, CopyButton, Loading, Notice, SearchField, TextArea, Views } from './ui';
+
+const KINDS: Record<NonNullable<StoreTheme['kind']>, string> = { indian: 'Indian', quiet: 'Quiet', natural: 'Natural', luxury: 'Luxury', bold: 'Bold', playful: 'Playful', vintage: 'Vintage', practical: 'Practical' };
+type Shelf = '' | 'own' | keyof typeof KINDS;
+/** Every picture is a whole page, so only some are drawn at first. */
+const AT_ONCE = 12;
 
 const viewOf = (token: string, theme: string, palette: string, path = '/') => `${path}?${new URLSearchParams({ preview: token, theme, palette })}`;
 
@@ -52,16 +57,30 @@ export function Themes({ pages }: { pages: StorePage[] }) {
   const client = useQueryClient();
   const [open, setOpen] = useState<{ theme: StoreTheme; palette: string } | null>(null);
   const [prompting, setPrompting] = useState(false);
+  const [shelf, setShelf] = useState<Shelf>('');
+  const [search, setSearch] = useState('');
+  const [most, setMost] = useState(AT_ONCE);
   const file = useRef<HTMLInputElement>(null);
   const themes = useQuery({ queryKey: ['themes'], queryFn: () => api.getThemes() });
   const design = useQuery({ queryKey: ['design', 'themes'], queryFn: () => api.getDesign(), staleTime: 0 });
   const refresh = () => client.invalidateQueries({ queryKey: ['themes'] });
-  const upload = useMutation({ mutationFn: async (chosen: File) => api.uploadTheme(await chosen.text()), onSuccess: refresh });
+  const upload = useMutation({ mutationFn: async (chosen: File) => api.uploadTheme(await chosen.text()), onSuccess: async () => {
+    setShelf('');
+    setSearch('');
+    await refresh();
+  } });
   const remove = useMutation({ mutationFn: (id: string) => api.deleteTheme(id), onSuccess: refresh });
   const error = themes.error ?? design.error;
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!themes.data || !design.data) return <Loading />;
   const { token, storefront } = design.data;
+  const all = themes.data.items;
+  const wanted = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = all.filter((t) => (!shelf || (shelf === 'own' ? t.own : t.kind === shelf)) && wanted.every((w) => `${t.name} ${t.description} ${t.kind ?? ''}`.toLowerCase().includes(w)));
+  const narrow = (change: () => void) => {
+    change();
+    setMost(AT_ONCE);
+  };
   const failed = upload.error ?? remove.error;
   return (
     <div>
@@ -90,8 +109,15 @@ export function Themes({ pages }: { pages: StorePage[] }) {
       </div>
       {failed && <Notice tone="error">{failed.message}</Notice>}
       {upload.data && !upload.isPending && <Notice tone="success">{upload.data.name} was added.</Notice>}
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchField label="Search themes" placeholder="Sarees, coffee, toys..." value={search} onChange={(e) => narrow(() => setSearch(e.target.value))} className="lg:max-w-64" />
+        <div className="min-w-0 flex-1">
+          <Views label="Kind of theme" value={shelf} onChange={(v) => narrow(() => setShelf(v))} options={{ '': `All ${all.length}`, ...(all.some((t) => t.own) && { own: 'Yours' }), ...KINDS }} />
+        </div>
+      </div>
+      {!found.length && <p className="rounded-xl border p-6 text-sm text-muted-foreground">No theme fits that. Try another word, or describe what you want to the assistant above.</p>}
       <ul className="grid gap-6 sm:grid-cols-2">
-        {themes.data.items.map((theme) => (
+        {found.slice(0, most).map((theme) => (
           <ThemeCard
             key={theme.id}
             theme={theme}
@@ -104,6 +130,13 @@ export function Themes({ pages }: { pages: StorePage[] }) {
           />
         ))}
       </ul>
+      {found.length > most && (
+        <div className="mt-6 text-center">
+          <Button type="button" variant="outline" onClick={() => setMost(most + AT_ONCE)}>
+            Show more themes
+          </Button>
+        </div>
+      )}
       {open && <ThemeView {...open} design={design.data} pages={pages} onPalette={(palette) => setOpen({ ...open, palette })} onClose={() => setOpen(null)} />}
       <Panel open={prompting} onClose={() => setPrompting(false)} title="Make a theme with a coding agent">
         <AgentPrompt />

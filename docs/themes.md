@@ -32,7 +32,7 @@ This is already a theme. Everything else is optional, and what you leave out loo
 | Field | |
 | --- | --- |
 | `format`, `version` | Always `"freecommerce-theme"` and `1` |
-| `id` | Small letters, numbers and hyphens. A store has one theme with each `id`, and the ones that come with the store cannot be replaced: `plain`, `gallery`, `haveli`, `khadi`, `almanac`, `varsity`, `mithai`, `atelier`, `circuit`, `commune` |
+| `id` | Small letters, numbers and hyphens. A store has one theme with each `id`, and the ones that come with the store cannot be replaced: `plain`, `gallery`, `haveli`, `khadi`, `almanac`, `varsity`, `mithai`, `atelier`, `circuit`, `commune`, `linen`, `north`, `mono`, `toolbox`, `pantry`, `clinic`, `kanjivaram`, `phulkari`, `backwater`, `bandhani`, `chowk`, `utsav`, `botanica`, `harvest`, `vaidya`, `tide`, `noir`, `solitaire`, `maison`, `oud`, `matinee`, `roastery`, `slab`, `neon`, `pulse`, `pop`, `crayon`, `nimbus`, `fetch`, `confetti` |
 | `name`, `description` | What people see when they choose. Up to 60 and 300 letters |
 | `author`, `website`, `license`, `release` | Who made it, and your own number for the version, such as `1.2.0`. Up to 80 letters, an address, 60 and 20 letters |
 | `palettes` | One to eight sets of colours. The first is the one it starts with |

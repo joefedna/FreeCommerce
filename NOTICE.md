@@ -9,7 +9,7 @@ Everything published before this notice was added was released under the MIT Lic
 
 ## Themes
 
-The ten themes in `src/lib/themes` and the example in `docs/examples` are also available under the MIT License, so that you can start from one and share the result under any license. A theme file that you make yourself is yours. We do not consider it a changed version of FreeCommerce.
+The themes in `src/lib/themes` and the example in `docs/examples` are also available under the MIT License, so that you can start from one and share the result under any license. A theme file that you make yourself is yours. We do not consider it a changed version of FreeCommerce.
 
 ## Names and logos
 

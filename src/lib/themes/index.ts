@@ -1,9 +1,10 @@
-import type { z } from '@hono/zod-openapi';
 import { block, column, make } from '../layouts';
 import { Theme } from '../theme-file';
-import { POINTS, QUESTIONS, go, icon, pages, parts, tiles, two, words } from './parts';
-
-type Input = Omit<z.input<typeof Theme>, 'format' | 'version' | 'author' | 'license' | 'release'>;
+import { BOLD, PLAYFUL } from './bold';
+import { INDIAN, NATURAL } from './indian';
+import { LUXURY, VINTAGE } from './luxury';
+import { PRACTICAL, QUIET } from './quiet';
+import { type Input, type Kind, POINTS, QUESTIONS, go, icon, pages, parts, tiles, two, words } from './parts';
 
 const plain: Input = {
   id: 'plain',
@@ -298,8 +299,16 @@ const commune: Input = {
   pages: pages({ about: { story: 'overlap', text: 'statement', points: 'big', tone: 'second' }, contact: 'photo', offer: { banner: 'halves', tone: 'second' } }),
 };
 
+const FIRST: Record<Kind, Input[]> = { quiet: [plain, gallery], indian: [haveli, khadi], vintage: [almanac], bold: [varsity, commune], playful: [mithai], luxury: [atelier], practical: [circuit], natural: [] };
+const MORE: Record<Kind, Input[]> = { quiet: QUIET, indian: INDIAN, vintage: VINTAGE, bold: BOLD, playful: PLAYFUL, luxury: LUXURY, practical: PRACTICAL, natural: NATURAL };
+const KINDS = Object.keys(FIRST) as Kind[];
+const kindOf = new Map(KINDS.flatMap((kind) => [...FIRST[kind], ...MORE[kind]].map((t) => [t.id, kind] as const)));
+
+/** One of each kind after the other, so that the first ones on the page already show how different they are. */
+const mixed = Array.from({ length: Math.max(...KINDS.map((k) => MORE[k].length)) }, (_, i) => KINDS.flatMap((k) => MORE[k][i] ?? [])).flat();
+
 /** In the order in which they are offered. */
-export const THEMES: Theme[] = [plain, gallery, haveli, khadi, almanac, varsity, mithai, atelier, circuit, commune].map((theme) => {
+export const THEMES: (Theme & { kind: Kind })[] = [plain, gallery, haveli, khadi, almanac, varsity, mithai, atelier, circuit, commune, ...mixed].map((theme) => {
   const { css, ...rest } = Theme.parse({ format: 'freecommerce-theme', version: 1, author: 'FreeCommerce', license: 'MIT', release: '1.0.0', ...theme });
-  return rest;
+  return { ...rest, kind: kindOf.get(theme.id)! };
 });

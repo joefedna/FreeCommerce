@@ -1,3 +1,4 @@
+import type { Kind as ThemeKind } from '@/src/lib/themes/parts';
 import type { Sort } from '@/src/lib/catalog';
 import type { Rules } from '@/src/lib/collections';
 import type { Assistant, Choice, Offer, ServiceId } from '@/src/lib/assistant';
@@ -420,7 +421,7 @@ export type Category = {
 };
 export type CollectionProduct = { id: string; title: string; image_url: string | null; status: ProductStatus };
 export type Design = { storefront: Storefront; token: string; live: Storefront; /** Some that the store has, for places without one */ photos: string[] };
-export type StoreTheme = Theme & { own: boolean };
+export type StoreTheme = Theme & { own: boolean; /** Only the ones that come with the store */ kind?: ThemeKind };
 export type { Theme };
 export type { Block, HomeSection, Look, PageDesign, Rules, Storefront, Style, Styles };
 /** `live` is null while shoppers see only the text of a page, or nothing. */

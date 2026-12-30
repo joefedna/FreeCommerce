@@ -1,8 +1,16 @@
+import type { z } from '@hono/zod-openapi';
+import type { Theme } from '../theme-file';
 import { block, column, make, partSection, type Section } from '../layouts';
 import type { Block, HomeSection } from '../sections';
 
 // Words and pages that the themes of this folder share. They promise nothing that a store may not do.
 
+export type Input = Omit<z.input<typeof Theme>, 'format' | 'version' | 'author' | 'license' | 'release'>;
+/** What the list of themes can be narrowed down to. */
+export type Kind = 'quiet' | 'indian' | 'natural' | 'luxury' | 'bold' | 'playful' | 'vintage' | 'practical';
+
+export const colours = (background: string, surface: string, text: string, quiet: string, line: string, second: string) => ({ background, surface, text, quiet, line, second });
+export const ticker = (texts: string[], given: Partial<Section<'ticker'>> = {}) => make('ticker', { wide: true, items: texts.map((text) => ({ text })), ...given });
 export const icon = (name: Section<'points'>['items'][number]['icon'], title: string, text: string) => ({ icon: name, title, text });
 
 export const POINTS = [

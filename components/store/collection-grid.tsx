@@ -45,7 +45,7 @@ export function CollectionGrid({ collections, heading: Heading, layout = 'tiles'
   }
   const on = layout === 'overlay' || layout === 'mosaic' || layout === 'wide';
   const round = layout === 'circles';
-  const shape = { overlay: 'aspect-[3/4]', mosaic: '', wide: 'aspect-[16/9]', circles: 'aspect-square rounded-full', arches: 'arch aspect-[3/4]', row: 'aspect-[3/4]', tiles: 'aspect-square' }[layout];
+  const shape = { overlay: 'aspect-[3/4] max-md:in-[li:last-child:nth-child(odd)]:aspect-[3/2]', mosaic: '', wide: 'aspect-[16/9] md:in-[li:last-child:nth-child(odd)]:aspect-[32/9]', circles: 'aspect-square rounded-full', arches: 'arch aspect-[3/4]', row: 'aspect-[3/4]', tiles: 'aspect-square' }[layout];
   return (
     // Three collections fill the row by themselves.
     <ul
@@ -64,7 +64,7 @@ export function CollectionGrid({ collections, heading: Heading, layout = 'tiles'
       {collections.map((c, i) => (
         <li
           key={c.id}
-          className={cn('min-w-0', round && 'w-28 text-center sm:w-40', layout === 'row' && 'w-52 sm:w-72', layout === 'mosaic' && (i % 4 === 0 ? 'col-span-2 row-span-2' : i % 4 === 1 || collections.length === 3 ? 'col-span-2' : ''), layout === 'mosaic' && collections.length === 2 && 'row-span-2')}
+          className={cn('min-w-0', round && 'w-28 text-center sm:w-40', layout === 'row' && 'w-52 sm:w-72', layout === 'wide' && 'md:last:odd:col-span-2', layout === 'overlay' && 'max-md:last:odd:col-span-2', layout === 'mosaic' && (i % 4 === 0 ? 'col-span-2 row-span-2' : i % 4 === 1 || collections.length === 3 ? 'col-span-2' : ''), layout === 'mosaic' && collections.length === 2 && 'row-span-2')}
         >
           <Link href={collectionPath(c)} className={cn('group block rounded-xl outline-offset-4 focus-visible:outline-2', on && 'on-photo relative h-full overflow-hidden')}>
             <div className={cn('overflow-hidden bg-muted', layout !== 'arches' && !round && 'rounded-[calc(var(--radius)*1.4)]', shape, on ? 'size-full' : 'mb-3', layout === 'mosaic' && 'h-full')}>
@@ -72,7 +72,7 @@ export function CollectionGrid({ collections, heading: Heading, layout = 'tiles'
             </div>
             {on ? (
               <span className="absolute inset-0 flex items-end rounded-[calc(var(--radius)*1.4)] bg-linear-to-t from-black/75 via-black/25 to-transparent p-4 sm:p-6">
-                <Heading className="type-title min-w-0 underline-offset-4 group-hover:underline">{c.name}</Heading>
+                <Heading className={cn('type-title min-w-0 underline-offset-4 group-hover:underline', layout !== 'wide' && 'max-md:text-base!')}>{c.name}</Heading>
               </span>
             ) : (
               <div className={cn('collection-words', layout === 'arches' && 'text-center')}>

@@ -314,7 +314,7 @@ On **Collections**, add a group of products. Choose the products yourself, or se
 
 Everything is under **Build**: themes, pages and menus. **Open editor** shows your real store, and you change it right there. Changes are saved as a draft and can be undone. Shoppers see them when you press **Publish**.
 
-**Themes.** Ten come with the store, from plain and minimal to vintage, festive and loud. A theme has colours, fonts, shapes, a home page and more pages, and every one is shown with your own products before you choose. What you wrote and your photos stay. You can also upload one. To get one made, press **Make with a coding agent** and paste the prompt into Claude Code, Codex, Cursor or another agent. It has the whole [theme guide](docs/themes.md) in it.
+**Themes.** 40 come with the store, in eight kinds: Indian, quiet, natural, luxury, bold, playful, vintage and practical. Search them by what you sell. A theme has colours, fonts, shapes, a home page and more pages, and every one is shown with your own products before you choose. What you wrote and your photos stay. You can also upload one. To get one made, press **Make with a coding agent** and paste the prompt into Claude Code, Codex, Cursor or another agent. It has the whole [theme guide](docs/themes.md) in it.
 
 **The editor**
 

@@ -23,7 +23,7 @@
 - Products can be copied, and changed many at a time
 - Stock has a history of every change, can be set aside, and can be ordered from suppliers
 - Categories are now collections, at `/collections/...`. They can fill themselves by rules, keep the order you choose, and have texts for search engines. Old links lead to the new ones, and the API still calls them categories
-- Ten themes with their own colours, fonts, shapes and pages, all shown with your own products. You can upload your own, and copy a prompt that lets a coding agent such as Claude Code or Codex make one: see [docs/themes.md](docs/themes.md)
+- 40 themes with their own colours, fonts, shapes and pages, all shown with your own products. You can upload your own, and copy a prompt that lets a coding agent such as Claude Code or Codex make one: see [docs/themes.md](docs/themes.md)
 - A design assistant that makes a theme, writes a page or changes whatever you click on, with your own OpenRouter, OpenAI or Anthropic keys. Choose between three GPT and three Claude models, or let Optimal Model pick one for each request
 - A Build page for themes, pages and menus. Over 100 ready-made elements, rows with up to six columns, and an editor for the menu at the top and the lists at the bottom. Product, collection, cart and account pages can be changed too
 - A logo as SVG or PNG, with its size on computers and phones

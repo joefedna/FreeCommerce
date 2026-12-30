@@ -211,17 +211,21 @@ async function Collection({ section, store }: { section: Of<'collection'>; store
           </ul>
         </div>
       );
-    case 'uneven':
+    case 'uneven': {
+      // One alone in the last row would leave a hole beside it, so it waits behind "View all".
+      const perRow = section.per_row > 2 ? 3 : 2;
+      const even = products.length > perRow && products.length % perRow === 1 ? products.slice(0, -1) : products;
       return (
         <Titled {...title} href={href}>
           <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8', section.per_row > 2 && 'md:grid-cols-3')}>
-            {products.map((p, i) => (
+            {even.map((p, i) => (
               <ProductCard key={p.id} product={p} className={cn(i % 2 === 1 && 'max-md:mt-10 max-md:-mb-10', section.per_row > 2 ? i % 3 === 1 && 'md:mt-16 md:-mb-16' : i % 2 === 1 && 'md:mt-16 md:-mb-16')} />
             ))}
           </ul>
           <div className="h-10 md:h-16" />
         </Titled>
       );
+    }
   }
 }
 
@@ -501,7 +505,7 @@ export function QuestionList({ items, at, layout = 'lines', own }: { items: { qu
             {ask(q)}
             <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
-          {answer(q, 'mb-5')}
+          {answer(q, 'mb-5 max-w-prose')}
         </details>
       ))}
     </div>
@@ -513,7 +517,7 @@ function Questions({ section: s }: { section: Of<'questions'> }) {
   if (s.layout === 'side') return <Aside section={s}>{list}</Aside>;
   return (
     <Titled section={s}>
-      <div className={s.layout === 'open' ? '' : 'max-w-3xl'}>{list}</div>
+      {list}
     </Titled>
   );
 }

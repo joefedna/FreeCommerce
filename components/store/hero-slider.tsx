@@ -7,7 +7,7 @@ import { cn } from 'cn';
 const SECONDS = 7;
 
 /** Slides that a finger can push, next to each other. They move on by themselves until someone touches them. */
-export function HeroSlider({ still, wide, under, beside, children }: { /** The words are next to the photo, so the marks can be on either */ beside?: boolean; /** The buttons stand under the slides, not on them */ under?: boolean; /** From one side of the screen to the other */ wide?: boolean; /** For the design page, where slides only move when asked. */ still?: boolean; children: ReactNode }) {
+export function HeroSlider({ still, wide, edge, under, beside, children }: { /** The slides touch the sides of the screen, so the buttons need room of their own */ edge?: boolean; /** The words are next to the photo, so the marks can be on either */ beside?: boolean; /** The buttons stand under the slides, not on them */ under?: boolean; /** From one side of the screen to the other */ wide?: boolean; /** For the design page, where slides only move when asked. */ still?: boolean; children: ReactNode }) {
   const slides = Children.toArray(children);
   const row = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(0);
@@ -51,12 +51,12 @@ export function HeroSlider({ still, wide, under, beside, children }: { /** The w
         className={cn('flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', !wide && 'rounded-[calc(var(--radius)*1.4)]')}
       >
         {slides.map((slide, i) => (
-          <div key={i} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} inert={!still && i !== now} className="w-full shrink-0 snap-start snap-always">
+          <div key={i} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} inert={!still && i !== now} className={cn('w-full shrink-0 snap-start snap-always', under && !edge && 'px-px pb-1')}>
             {slide}
           </div>
         ))}
       </div>
-      <div data-tool className={under ? 'mt-5 flex flex-row-reverse items-center justify-between gap-4' : 'contents'}>
+      <div data-tool className={under ? cn('mt-5 flex flex-row-reverse items-center justify-between gap-4', edge && 'px-4 sm:px-6') : 'contents'}>
       {/* The design page leaves these alone, so that every slide can be reached there. */}
       <div className={cn('flex items-center gap-1.5', !under && 'absolute right-4 bottom-4 sm:right-6 sm:bottom-6')}>
         {!still && (

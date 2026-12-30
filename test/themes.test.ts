@@ -17,14 +17,15 @@ const problems = (theme: object) => Theme.safeParse(theme).error?.issues.map((i)
 const stock = { collections: [{ id: 'a', product_count: 3 }, { id: 'b', product_count: 2 }, { id: 'empty', product_count: 0 }], photos: ['https://x.example/1.jpg', 'https://x.example/2.jpg', 'https://x.example/3.jpg'] };
 
 describe('the themes that come with a store', () => {
-  it('are ten, each with colours, a home page and other pages', () => {
-    expect(THEMES).toHaveLength(10);
-    expect(new Set(THEMES.map((t) => t.id)).size).toBe(10);
+  it('are forty, each with colours, a home page and other pages', () => {
+    expect(THEMES).toHaveLength(40);
+    expect(new Set(THEMES.map((t) => t.id)).size).toBe(40);
     // No two of them share both their letters and the shape of their first screen.
-    expect(new Set(THEMES.map((t) => `${t.look.heading_font} ${t.home.hero.layout}`)).size).toBe(10);
+    expect(new Set(THEMES.map((t) => `${t.look.heading_font} ${t.home.hero.layout}`)).size).toBe(40);
     for (const t of THEMES) {
       expect(t.palettes.length, t.id).toBeGreaterThanOrEqual(3);
       expect(t.home.sections.length, t.id).toBeGreaterThanOrEqual(5);
+      expect(t.kind, t.id).toBeTruthy();
       expect(t.pages.map((p) => p.slug), t.id).toEqual(['our-story', 'contact-us', 'offer']);
     }
   });
@@ -197,7 +198,7 @@ describe('themes in a store', () => {
     expect(status).toBe(200);
     expect(data.css_hash).toMatch(/^[0-9a-f]{32}$/);
     const list = (await s.admin('GET', '/v1/themes')).data.items;
-    expect(list).toHaveLength(11);
+    expect(list).toHaveLength(41);
     expect(list[0]).toMatchObject({ id: 'monsoon', own: true });
     expect((await s.admin('POST', '/v1/themes', { ...example(), id: 'haveli' })).status).toBe(400);
     expect((await s.admin('POST', '/v1/themes', { ...example(), css: '@import "x"' })).status).toBe(400);
