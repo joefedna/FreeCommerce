@@ -167,7 +167,7 @@ assistant.openapi(
       listCategories(db) as Promise<Known['collections']>,
       db.query<{ id: string; title: string; slug: string; images: string | null }>(`SELECT id, title, slug, images FROM products WHERE status = 'active' AND archived = 0 ORDER BY created_at DESC LIMIT 40`),
       db.query<Known['pages'][number]>(`SELECT slug, title FROM pages ORDER BY title LIMIT 60`),
-      listThemes(db),
+      listThemes(db, c.env),
       stockOf(db, 'sections' in design ? settings.storefront : design),
     ]);
     const known: Known = {

@@ -1,8 +1,11 @@
-// The key of whoever is signed in: a staff session (st_...) or an admin key (sk_...).
+// The session of whoever is signed in (st_...). API keys are for other software, and do not open the dashboard.
 const KEY = 'freecommerce_api_key';
 const THEME = 'freecommerce_theme';
 
-export const getKey = () => localStorage.getItem(KEY) ?? '';
+export const getKey = () => {
+  const key = localStorage.getItem(KEY) ?? '';
+  return key.startsWith('st_') ? key : '';
+};
 export const setKey = (key: string) => localStorage.setItem(KEY, key);
 export const clearKey = () => localStorage.removeItem(KEY);
 

@@ -23,7 +23,7 @@ const meta = { tags: ['Shipments'], security: secured };
 
 async function courier(db: Database) {
   const config = await getCourier(db);
-  if (!config) throw ApiError.invalidRequest('Connect Shiprocket in Settings first');
+  if (!config) throw ApiError.invalidRequest('Connect Shiprocket on the Shipping page first');
   return config;
 }
 

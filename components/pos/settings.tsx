@@ -13,7 +13,7 @@ export function PosSettingsView() {
     <div className="space-y-5">
       <h1 className="sr-only">Settings</h1>
       <ThisTill />
-      {session.id && !session.pos_only && <Pin />}
+      {!session.pos_only && <Pin />}
       {rights.manages && <Bills />}
       <Keys />
     </div>

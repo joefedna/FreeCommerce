@@ -32,7 +32,7 @@ This is already a theme. Everything else is optional, and what you leave out loo
 | Field | |
 | --- | --- |
 | `format`, `version` | Always `"freecommerce-theme"` and `1` |
-| `id` | Small letters, numbers and hyphens. A store has one theme with each `id`, and the ones that come with the store cannot be replaced: `plain`, `gallery`, `haveli`, `khadi`, `almanac`, `varsity`, `mithai`, `atelier`, `circuit`, `commune`, `linen`, `north`, `mono`, `toolbox`, `pantry`, `clinic`, `kanjivaram`, `phulkari`, `backwater`, `bandhani`, `chowk`, `utsav`, `botanica`, `harvest`, `vaidya`, `tide`, `noir`, `solitaire`, `maison`, `oud`, `matinee`, `roastery`, `slab`, `neon`, `pulse`, `pop`, `crayon`, `nimbus`, `fetch`, `confetti` |
+| `id` | Small letters, numbers and hyphens. A store has one theme with each `id`, and the ones that come with the store cannot be replaced: `plain`, `gallery`, `haveli`. To add a theme from the theme store later, do not give yours the same `id` |
 | `name`, `description` | What people see when they choose. Up to 60 and 300 letters |
 | `author`, `website`, `license`, `release` | Who made it, and your own number for the version, such as `1.2.0`. Up to 80 letters, an address, 60 and 20 letters |
 | `palettes` | One to eight sets of colours. The first is the one it starts with |
@@ -202,17 +202,17 @@ With an admin key:
 curl -X POST https://your-store.com/v1/themes -H "Authorization: Bearer sk_..." -H "Content-Type: application/json" --data @my.theme.json
 ```
 
-`GET /v1/themes` lists the themes, and `DELETE /v1/themes/{id}` deletes one that was uploaded. A store that wears it keeps its look.
+`GET /v1/themes` lists the themes of the store, and `DELETE /v1/themes/{id}` deletes one that was uploaded or added. `GET /v1/themes/store` lists the theme store, and `POST /v1/themes/store/{id}` adds one from it. A store that wears it keeps its look.
 
 ## Before you share it
 
 - Try every palette, on a phone and a computer
 - Look at the product page, a collection and the cart, not only the home page
 - Try it in a store with three products and with thirty
-- Add `author` and `license`. The license is your choice, also when you started from the example
+- Add `author` and `license`. The license is your choice, also when you started from the example or from a free theme. Themes that are sold in the theme store may not be shared, changed or not
 
 ## Versions of the format
 
 A theme for version 1 keeps working. New fields can be added to version 1, and older stores refuse a theme that uses them. If something has to work in another way, the number becomes 2, and stores read both.
 
-To add a theme to the ones that come with FreeCommerce, open a pull request that adds it in `src/lib/themes/`.
+To suggest a theme for the theme store, open an issue with the file.

@@ -133,7 +133,7 @@ npm run dev
 
 Open http://localhost:8787 and set up the store. No setup code is needed on your own computer.
 
-For more demo products, and for orders, make an admin key under **Settings > API keys** and run `npx tsx scripts/seed.ts http://localhost:8787 sk_your_admin_key`.
+For more demo products, and for orders, make an admin key under **Developer** and run `npx tsx scripts/seed.ts http://localhost:8787 sk_your_admin_key`.
 
 ## Payment gateways
 
@@ -211,7 +211,7 @@ The browser and webhooks only prompt the store to check. The store then asks the
 
 ## GST and shipping
 
-Set these on the **Settings** page, or with `PUT /v1/settings`:
+Set GST on the **Settings** page and rates on the **Shipping** page, or both with `PUT /v1/settings`:
 
 ```json
 {
@@ -301,7 +301,7 @@ WooCommerce uses different columns, so rename them to match a file from **Export
 
 | Area | Missing |
 | --- | --- |
-| Admin | An app store, a shop for themes. Themes are files that you upload |
+| Admin | An app store |
 | Products | Subscriptions, bundles, videos, Shopify's standard product categories |
 | Selling | Other currencies and languages, SMS messages |
 | Delivery | Booking and automatic updates from couriers other than Shiprocket |
@@ -320,7 +320,11 @@ On **Collections**, add a group of products. Choose the products yourself, or se
 
 Everything is under **Build**: themes, pages and menus. **Open editor** shows your real store, and you change it right there. Changes are saved as a draft and can be undone. Shoppers see them when you press **Publish**.
 
-**Themes.** 40 come with the store, in eight kinds: Indian, quiet, natural, luxury, bold, playful, vintage and practical. Search them by what you sell. A theme has colours, fonts, shapes, a home page and more pages, and every one is shown with your own products before you choose. What you wrote and your photos stay. You can also upload one. To get one made, press **Make with a coding agent** and paste the prompt into Claude Code, Codex, Cursor or another agent. It has the whole [theme guide](docs/themes.md) in it.
+**Themes.** A theme has colours, fonts, shapes, a home page and more pages, and every one is shown with your own products before you choose. What you wrote and your photos stay. Three come with every store: Plain, Gallery and Haveli.
+
+**Theme store.** 37 more themes, in eight kinds: Indian, quiet, natural, luxury, bold, playful, vintage and practical. All of them are free for now, and the free ones are under the MIT License. **Add** copies one into your store, where it keeps working without the theme store. The list is hosted at freecommerce.in. Your store asks for it when you open the theme store or look at one of its themes, and sends nothing about you or your store. If a theme is sold, you buy it at freecommerce.in and enter the key that comes with it, and only that key is sent to check it. To use another list, set the variable `THEME_STORE_URL`. See `lib/theme-catalogue.ts` for what it has to answer.
+
+**Your own theme.** Upload a file, or describe your store to the assistant. To get one made elsewhere, press **Make with a coding agent** and paste the prompt into Claude Code, Codex, Cursor or another agent. It has the whole [theme guide](docs/themes.md) in it.
 
 **The editor**
 
@@ -336,7 +340,7 @@ Everything is under **Build**: themes, pages and menus. **Open editor** shows yo
 
 Say what you want, and the assistant changes the page. On a page that is only text, such as a policy, it writes the text or changes what is there, and you check it before you save. It can make a whole theme ("earthy tones and beige backgrounds for a modern furniture store"), write a page, or add and design a section with its words. Click anything on the page and press **Ask** to talk about that one thing, such as "use an editorial font here" and then "match this in the rest of the store". Press **+** and describe a section that is not there yet.
 
-- It uses your own keys, which you enter under **Settings > Assistant**. One [OpenRouter](https://openrouter.ai/settings/keys) key gives you everything. Or connect [OpenAI](https://platform.openai.com/api-keys) and [Anthropic](https://platform.claude.com/settings/keys) separately, one or both
+- It uses your own keys, which you enter under **Assistant**. One [OpenRouter](https://openrouter.ai/settings/keys) key gives you everything. Or connect [OpenAI](https://platform.openai.com/api-keys) and [Anthropic](https://platform.claude.com/settings/keys) separately, one or both
 - Below each request you choose who does it: GPT-6.2 Sol, GPT-6.1 Terra or GPT-6 Luna, or Claude Opus 5.6, Sonnet 5.6 or Haiku 5.5. You can add any other model by its name
 - Or let **Optimal Model** choose, within the models of OpenAI or of Claude. A small decision model, Jev, reads what you wrote: simple changes go to the cheapest model, parts of a page to the middle one, and design work to the best one. It comes with an OpenRouter key, or with a key of [TypeSafe](https://console.typesafe.ai/keys), who make Jev, next to your OpenAI or Anthropic key
 - These companies charge you for what you use: in December 2026, about $0.02 for a theme with GPT-6.2 Sol, twice that with Claude Opus 5.6, and much less with Luna or Haiku
@@ -346,11 +350,11 @@ Say what you want, and the assistant changes the page. On a page that is only te
 
 ## Delivery and couriers
 
-On **Settings**, each shipping rate can be limited to states or PIN codes and can grow with weight. You can also list PIN codes you do not deliver to. Where cash on delivery is off is set under **Payments**.
+Under **Shipping**, each shipping rate can be limited to states or PIN codes and can grow with weight. You can also list PIN codes you do not deliver to. Where cash on delivery is off is set under **Payments**.
 
 **To send parcels yourself**, open the order, choose the courier, enter the tracking number and press **Mark as shipped**. The list has Amazon Shipping, Blue Dart, Delhivery, DHL, DTDC, Ekart, FedEx, India Post, Professional Couriers, Shadowfax, Shree Maruti, Trackon and Xpressbees, and you can type any other. The customer gets the courier, the number and a link by email and on WhatsApp, and sees them in their account and at `/track`. Some couriers have no link to one parcel, so their page asks for the number. You mark the order as delivered yourself.
 
-To book couriers from an order, connect Shiprocket on the same page with the email and password of an **API user** (Shiprocket: Settings > API). The dashboard then shows prices, books the parcel and makes the label. Orders become shipped and delivered as the courier reports it.
+To book couriers from an order, connect Shiprocket under **Shipping > Courier settings** with the email and password of an **API user** (Shiprocket: Settings > API). The dashboard then shows prices, books the parcel and makes the label. Orders become shipped and delivered as the courier reports it.
 
 ## Point of sale
 
@@ -393,7 +397,7 @@ Send your key as `Authorization: Bearer <key>`. Interactive documentation is at 
 
 ### Products
 
-The public key can read active products. Everything else needs the admin key.
+The public key can read active products. Everything else needs the admin key. Keys are for other software: the dashboard and the point of sale open only with an email address and a password. A store that has keys and no account yet gets one with the setup code, under **Forgot password**.
 
 ```bash
 # Search and filter. Prices are in paise
@@ -828,7 +832,8 @@ All pages are one Next.js app in `app/`, with components from [shadcn/ui](https:
 | To change | Edit |
 | --- | --- |
 | Colours, corners and fonts | `app/globals.css`. Everything that an owner can change is on the **Build** page |
-| Themes | `src/lib/themes/`. The format is in [docs/themes.md](docs/themes.md) |
+| Themes that every store has | `src/lib/themes/`. The format is in [docs/themes.md](docs/themes.md) |
+| Where the theme store is | `lib/theme-catalogue.ts` |
 | Ready-made elements | `lib/elements.ts` |
 | What the assistant can do | `src/lib/assistant-steps.ts` |
 | Storefront pages | `app/(store)/` and `components/store/` |
@@ -838,7 +843,7 @@ All pages are one Next.js app in `app/`, with components from [shadcn/ui](https:
 
 Add more components with `npx shadcn@latest add <name>`.
 
-Storefront pages are rendered on the server, with titles, share pictures and product data for search engines. They read the store through the same public API as everyone else, so you can also build a separate storefront or app with a public key from **Settings > API keys**. Addresses from the earlier HTML storefront, such as `/product.html?slug=...`, still work.
+Storefront pages are rendered on the server, with titles, share pictures and product data for search engines. They read the store through the same public API as everyone else, so you can also build a separate storefront or app with a public key from **Developer**. Addresses from the earlier HTML storefront, such as `/product.html?slug=...`, still work.
 
 ## Architecture
 

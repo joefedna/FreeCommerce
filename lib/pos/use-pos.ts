@@ -18,7 +18,7 @@ export type View = 'sell' | 'orders' | 'register' | 'settings';
 export type Pos = {
   boot: Boot;
   rights: ReturnType<typeof rightsOf>;
-  session: Session & { id: string | null; pos_only: boolean };
+  session: Session & { id: string; pos_only: boolean };
   products: PosProduct[];
   till: Till;
   setTill: (till: Till) => void;

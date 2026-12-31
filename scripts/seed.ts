@@ -20,7 +20,7 @@ Usage:
 Example:
   npx tsx scripts/seed.ts http://localhost:8787 sk_abc123...
 
-Start the store with npm run dev, set it up at /admin, and make an admin key under Settings > API keys.
+Start the store with npm run dev, set it up at /admin, and make an admin key under Developer.
 `);
   process.exit(1);
 }

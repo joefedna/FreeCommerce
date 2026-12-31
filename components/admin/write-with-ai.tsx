@@ -36,8 +36,8 @@ export function WriteWithAi({ title, text, onWritten, onBusy }: { title: string;
     return (
       <p className="rounded-lg border p-3 text-muted-foreground">
         The assistant can write this page for you.{' '}
-        <Link href="/admin/settings?tab=assistant" className="underline underline-offset-4">
-          Set it up in Settings
+        <Link href="/admin/assistant" className="underline underline-offset-4">
+          Set up the assistant
         </Link>
       </p>
     );

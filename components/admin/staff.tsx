@@ -43,7 +43,7 @@ export function Staff() {
       {failed && <Notice tone="error">{failed.message}</Notice>}
       {staff.isLoading && <Loading />}
       {staff.data?.items.length === 0 && (
-        <EmptyState icon={UserCog} title="No staff yet" text="Only you, with the admin key. Invite people so that each has their own password and access.">
+        <EmptyState icon={UserCog} title="No staff yet" text="Invite people, so that each has their own password and access.">
           <Button type="button" onClick={() => setAdding(true)}>
             <Plus /> Invite someone
           </Button>

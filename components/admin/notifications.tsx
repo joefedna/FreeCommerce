@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { Link } from '@/components/link';
@@ -14,23 +13,21 @@ import { mailerInfo, type Credentials } from '@/src/lib/mailers';
 import { ask } from './ask';
 import { Upgrade, WhatsAppForm } from './connections';
 import { MailerFields, MailerSelect } from './mailer-fields';
-import { Loading, Notice, PageHeader, Section, TextField, Views } from './ui';
+import { Loading, Notice, PageHeader, Section, TextField, usePageTabs } from './ui';
 
 const TABS = { '': 'Emails', service: 'Email service', whatsapp: 'WhatsApp' };
 const SERVICE = '/admin/notifications?show=service';
 
 /** What the store sends, to whom, and through which service. */
 export function Notifications() {
-  const router = useRouter();
-  const asked = useSearchParams().get('show') ?? '';
-  const show = asked in TABS ? asked : '';
+  const [show, tabs] = usePageTabs('notifications', 'Notifications', TABS);
   const { data, error } = useQuery({ queryKey: ['email'], queryFn: () => api.getEmail() });
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!data) return <Loading />;
   return (
     <div className="space-y-5">
       <PageHeader title="Notifications" />
-      <Views label="Notifications" value={show} onChange={(next) => router.replace(`/admin/notifications${next && `?show=${next}`}`)} options={TABS} />
+      {tabs}
       {show === 'service' ? <EmailForm key={String(data.configured)} initial={data} /> : show === 'whatsapp' ? <WhatsAppForm /> : <Emails setup={data} />}
     </div>
   );

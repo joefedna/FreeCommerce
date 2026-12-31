@@ -157,7 +157,7 @@ export async function gstReport(db: Database, month: string) {
   };
   const placeOf = (order: any) => {
     const state = placeOfSupply(order, JSON.parse(order.invoice_seller));
-    if (!state) problems.add('Set your state in Settings, under Invoices');
+    if (!state) problems.add('Set your state on the Settings page, under GST and invoices');
     return state ? STATE_CODES[state] : '';
   };
   const addSmall = (place: string, line: TaxLine, sign: 1 | -1) => {

@@ -64,6 +64,10 @@ export class MockGateways {
   courier = { calls: [] as { path: string; body: any }[], refuseAwb: false, status: 42, logins: 0 };
   /** What the model of the design assistant answers, one after the other, and what it was asked. */
   model = { answers: [] as (string | object)[], calls: [] as { host: string; body: any }[], decisions: [] as any[], work: { exact: 0, part: 0, design: 1 } as Record<string, number> | null };
+  /** What the theme store lists. Null when it cannot be reached. */
+  themeStore: { theme: object; kind?: string; tier: string; price_cents: number; buy_url: string | null }[] | null = [];
+  /** The key that works there. */
+  themeKey = 'fct_right';
   private n = 0;
 
   pay(orderId: string, status: string, id = `pay_${++this.n}`) {
@@ -313,6 +317,11 @@ export class MockGateways {
       return this.mailError ? json(this.mailError, 400) : new MfResponse(null, { status: 202 });
     }
 
+    if (url.host === 'freecommerce.in') {
+      if (!this.themeStore) return json({}, 503);
+      if (request.method === 'POST') return json({}, body.key === this.themeKey ? 200 : 403);
+      if (url.pathname === '/theme-store.json') return json({ version: 1, themes: this.themeStore });
+    }
     throw new Error(`Unexpected outbound request: ${request.method} ${request.url}`);
   };
 }

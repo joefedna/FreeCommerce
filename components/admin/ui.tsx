@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState, type ComponentProps, type ReactNode, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { AlertCircle, Check as CheckIcon, CheckCircle, Copy, ExternalLink, Search, SearchX, Upload, X } from 'lucide-react';
 import { cn } from 'cn';
@@ -206,7 +207,7 @@ export const SelectField = ({ label, hint, className, ...props }: Labelled & Omi
 export const Toolbar = ({ children }: { children: ReactNode }) => <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">{children}</div>;
 
 const ALL = 'all-of-them';
-/** A few views of one list, such as its statuses. They look like the tabs of Settings. An empty value is the view of everything. */
+/** A few views of one list, such as its statuses. An empty value is the view of everything. */
 export function Views<T extends string>({ label, value, onChange, options }: {
   label: string;
   value: T;
@@ -234,8 +235,17 @@ export function Views<T extends string>({ label, value, onChange, options }: {
     </Tabs>
   );
 }
+/** The parts of one page as tabs, with the open one in the address. The first has an empty name. */
+export function usePageTabs(page: string, label: string, options: Record<string, string>) {
+  const router = useRouter();
+  const asked = useSearchParams().get('show') ?? '';
+  const show = Object.hasOwn(options, asked) ? asked : '';
+  const tabs = <Views label={label} value={show} onChange={(next) => router.replace(`/admin/${page}${next && `?show=${next}`}`)} options={options} />;
+  return [show, tabs] as const;
+}
+
 /** A row of tabs that scrolls sideways on a phone, without a bar under it. */
-export const TAB_LIST = 'max-w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+const TAB_LIST = 'max-w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 
 /** A menu above a list that narrows it down. */
 export const Filter = ({ label, className, ...props }: { label: string } & Omit<ComponentProps<'select'>, 'size'>) => (

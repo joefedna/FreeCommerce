@@ -47,7 +47,7 @@ function Gate() {
     const { staff, role, plan, setup_pending, pos_only } = await api.me();
     if (role === 'catalog') throw new Error('Your account is for products and stock. Ask an admin of the store for a role that can sell.');
     if (setup_pending && role === 'admin') return location.replace('/setup');
-    setSession({ id: staff?.id ?? null, role, name: staff?.name ?? null, email: staff?.email ?? null, plan, setup_pending, pos_only });
+    setSession({ id: staff.id, role, name: staff.name, email: staff.email, plan, setup_pending, pos_only });
   }, []);
   const start = useCallback(() => {
     setChecking(true);
@@ -87,7 +87,7 @@ function Gate() {
   const signOut = async () => {
     const left = device.waiting().length;
     if (left && !(await ask({ title: 'Sign out?', text: 'Some sales of this till are not sent yet. They stay on this device until someone signs in again.', action: 'Sign out' }))) return;
-    if (session?.name) api.logout().catch(() => {});
+    api.logout().catch(() => {});
     client.clear();
     clearKey();
     setSession(null);
@@ -319,7 +319,7 @@ function Bar() {
   const { boot, session, rights, till, view, setView, online, lock, signOut } = usePos();
   const [dark, setDark] = useState(isDark);
   const place = boot.locations.find((l) => l.id === till.location_id)?.name;
-  const name = session.name ?? 'Store key';
+  const { name } = session;
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
       <Logo className="size-6 shrink-0" />

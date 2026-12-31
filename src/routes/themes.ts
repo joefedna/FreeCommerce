@@ -3,7 +3,7 @@ import { getDb } from '../db';
 import { adminOnly, authMiddleware } from '../middleware/auth';
 import { createRouter, jsonBody, jsonOk, secured } from '../lib/router';
 import { MOST_THEME, Theme } from '../lib/theme-file';
-import { deleteTheme, listThemes, saveTheme, stylesOf } from '../lib/theme-store';
+import { addTheme, browse, deleteTheme, listThemes, saveTheme, stylesOf } from '../lib/theme-store';
 import { ApiError } from '../types';
 
 const themes = createRouter();
@@ -12,8 +12,25 @@ const meta = { tags: ['Themes'], security: secured };
 const byId = { params: z.object({ id: z.string().max(60).openapi({ param: { name: 'id', in: 'path' } }) }) };
 
 themes.openapi(
-  createRoute({ ...meta, method: 'get', path: '/', summary: 'List the themes to choose from', description: '`own` marks the ones that were uploaded to this store.', responses: jsonOk('Themes') }),
-  async (c) => c.json({ items: await listThemes(getDb(c.var.db)) }, 200)
+  createRoute({ ...meta, method: 'get', path: '/', summary: 'List the themes of this store', description: '`source` is `included` for the ones that every store has, `store` for those added from the theme store and `upload` for your own files.', responses: jsonOk('Themes') }),
+  async (c) => c.json({ items: await listThemes(getDb(c.var.db), c.env) }, 200)
+);
+
+themes.openapi(
+  createRoute({ ...meta, method: 'get', path: '/store', summary: 'List the theme store', description: 'The themes that this store can add. `tier` is `free`, `paid` or `pro`, and `price_cents` is in paise.', responses: jsonOk('Themes') }),
+  async (c) => c.json({ items: await browse(getDb(c.var.db), c.env) }, 200)
+);
+themes.openapi(
+  createRoute({
+    ...meta,
+    method: 'post',
+    path: '/store/{id}',
+    summary: 'Add a theme from the theme store',
+    description: 'Copies the theme into this store. One that was added before is replaced by its newest release. A theme that is sold needs the `key` that came with the purchase.',
+    request: { ...byId, body: jsonBody(z.object({ key: z.string().trim().max(100).default('') }).strict()) },
+    responses: jsonOk('The theme'),
+  }),
+  async (c) => c.json(await addTheme(getDb(c.var.db), c.env, c.req.valid('param').id, c.req.valid('json').key), 200)
 );
 
 themes.use('/', async (c, next) => {
@@ -34,7 +51,7 @@ themes.openapi(
 );
 
 themes.openapi(
-  createRoute({ ...meta, method: 'delete', path: '/{id}', summary: 'Delete an uploaded theme', description: 'A store that wears it keeps its look.', request: byId, responses: jsonOk('Deleted') }),
+  createRoute({ ...meta, method: 'delete', path: '/{id}', summary: 'Delete a theme', description: 'One that was uploaded or added. A store that wears it keeps its look.', request: byId, responses: jsonOk('Deleted') }),
   async (c) => {
     await deleteTheme(getDb(c.var.db), c.req.valid('param').id);
     return c.json({ deleted: true }, 200);

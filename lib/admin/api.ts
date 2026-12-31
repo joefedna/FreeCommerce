@@ -7,6 +7,7 @@ import type { EmailId } from '@/src/lib/emails';
 import type { Credentials, MailerId } from '@/src/lib/mailers';
 import type { Messenger } from '@/src/lib/whatsapp';
 import type { Theme } from '@/src/lib/theme-file';
+import type { Listing } from '@/src/lib/theme-store';
 import type { Block, Look, PageDesign, Style, Styles } from '@/src/lib/sections';
 import type { HomeSection, Storefront } from '@/src/lib/settings';
 import { getKey, signedOut } from './session';
@@ -431,7 +432,9 @@ export type Category = {
 };
 export type CollectionProduct = { id: string; title: string; image_url: string | null; status: ProductStatus };
 export type Design = { storefront: Storefront; token: string; live: Storefront; /** Some that the store has, for places without one */ photos: string[] };
-export type StoreTheme = Theme & { own: boolean; /** Only the ones that come with the store */ kind?: ThemeKind };
+export type StoreTheme = Theme & { /** included: every store has it. store: added from the theme store. upload: the store's own file */ source: 'included' | 'store' | 'upload'; kind?: ThemeKind };
+/** A theme of the theme store, before it is added. */
+export type ThemeListing = Listing;
 export type { Theme };
 export type { Block, HomeSection, Look, PageDesign, Rules, Storefront, Style, Styles };
 /** `live` is null while shoppers see only the text of a page, or nothing. */
@@ -751,6 +754,8 @@ export const api = {
   getThemes: () => request<{ items: StoreTheme[] }>('/v1/themes'),
   /** The text of a theme file. The server says what is wrong with it. */
   uploadTheme: (file: string) => request<Theme>('/v1/themes', { method: 'POST', body: file }),
+  getThemeStore: () => request<{ items: ThemeListing[] }>('/v1/themes/store'),
+  addTheme: (id: string, key = '') => send<StoreTheme>('POST', `/v1/themes/store/${encodeURIComponent(id)}`, { key }),
   deleteTheme: (id: string) => send('DELETE', `/v1/themes/${encodeURIComponent(id)}`),
 
   // Collections. The API calls them categories.
@@ -1017,7 +1022,7 @@ export const api = {
   },
 
   // Staff
-  me: () => request<{ staff: Staff | null; role: Role; plan: Plan | null; setup_pending: boolean; pos_only: boolean }>('/v1/staff/me'),
+  me: () => request<{ staff: Staff; role: Role; plan: Plan | null; setup_pending: boolean; pos_only: boolean }>('/v1/staff/me'),
   login: (email: string, password: string) => send<{ token: string }>('POST', '/v1/staff/login', { email, password }),
   join: (invite: string, password: string) => send<{ token: string }>('POST', '/v1/staff/join', { invite, password }),
   forgot: (email: string) => send('POST', '/v1/staff/forgot', { email }),

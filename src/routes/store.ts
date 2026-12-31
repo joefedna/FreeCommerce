@@ -63,7 +63,7 @@ store.openapi(
         cod,
         offers,
         appearance: {
-          ...workingMenus(draft ? (theme ? await wearing(db, draft, theme, palette) : draft) : settings.storefront, categories as { slug: string }[], pages.map((p) => p.slug)),
+          ...workingMenus(draft ? (theme ? await wearing(db, c.env, draft, theme, palette) : draft) : settings.storefront, categories as { slug: string }[], pages.map((p) => p.slug)),
           url: storeAddress(c, settings.storefront.url),
         },
         returns: settings.returns,

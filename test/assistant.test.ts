@@ -56,7 +56,7 @@ describe('the design assistant', () => {
     expect(data).toMatchObject({ reply: 'Your store has earthy colours now.', left_out: 0, theme: { id: 'clay-and-oak' }, changes: { accent: '#7a4a2f', heading_font: 'fraunces', theme_id: 'clay-and-oak', hero_title: 'Furniture for quiet rooms', hero_image_url: PHOTO } });
     expect(data.changes.home_sections.map((x: any) => x.type)).toEqual(expect.arrayContaining(['collection', 'story', 'collections']));
     expect(await design()).toEqual(before);
-    expect((await s.admin('GET', '/v1/themes')).data.items[0]).toMatchObject({ id: 'clay-and-oak', own: true });
+    expect((await s.admin('GET', '/v1/themes')).data.items[0]).toMatchObject({ id: 'clay-and-oak', source: 'upload' });
     expect((await s.admin('PUT', '/v1/settings/design', { ...before, ...data.changes })).status).toBe(200);
     // The same name again does not replace the first one.
     answers({ reply: 'Done.', steps: [FURNITURE] });

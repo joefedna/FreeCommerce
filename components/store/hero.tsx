@@ -16,6 +16,8 @@ export const NO_PHOTO: BannerLayout[] = ['plain', 'headline', 'boxed', 'strip'];
 export const LOOSE: BannerLayout[] = [...NO_PHOTO, 'card', 'arch', 'circle', 'side-left', 'overlap', 'duo', 'mosaic'];
 /** The ones that fill their section from edge to edge. */
 export const FILLED: BannerLayout[] = ['photo', 'center', 'middle', 'tall', 'frame', 'card', 'halves', 'halves-left'];
+/** Whether a single banner does so. Without a photo it is only words, except in the editor, which shows where the photo of halves goes. */
+export const reachesEdges = (layout: BannerLayout, photo: string) => FILLED.includes(layout) && (Boolean(photo) || (layout.startsWith('halves') && inPreview()));
 
 type Props = {
   title: string;

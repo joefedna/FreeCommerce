@@ -1,6 +1,6 @@
 import {
-  Bell, Boxes, ClipboardList, CreditCard, Gift, LayoutDashboard, MapPin, Package, PanelsTopLeft, Receipt, Settings, Star,
-  Tags, TicketPercent, Truck, Undo2, UserCog, Users, Webhook, type LucideIcon,
+  Bell, Boxes, ClipboardList, Code, CreditCard, Gift, LayoutDashboard, Package, PackageCheck, PanelsTopLeft, Receipt, Settings,
+  Sparkles, Star, Tags, TicketPercent, Truck, Undo2, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from './api';
 import { MORE_PAGES } from './more-pages';
@@ -40,7 +40,6 @@ export const MENU: MenuGroup[] = [
       { path: 'collections', label: 'Collections', icon: Tags, roles: stockers },
       { path: 'inventory', label: 'Inventory', icon: Boxes, roles: stockers },
       { path: 'purchase-orders', label: 'Supplier orders', icon: Truck, roles: stockers },
-      { path: 'locations', label: 'Locations', icon: MapPin, roles: stockers },
     ],
   },
   {
@@ -55,10 +54,12 @@ export const MENU: MenuGroup[] = [
     title: 'Store',
     pages: [
       { path: 'build', label: 'Build', icon: PanelsTopLeft, roles: managers },
+      { path: 'assistant', label: 'Assistant', icon: Sparkles, roles: admins },
       { path: 'payments', label: 'Payments', icon: CreditCard, roles: admins },
+      { path: 'shipping', label: 'Shipping', icon: PackageCheck, roles: admins },
       { path: 'notifications', label: 'Notifications', icon: Bell, roles: admins },
-      { path: 'webhooks', label: 'Webhooks', icon: Webhook, roles: admins },
       { path: 'staff', label: 'Staff', icon: UserCog, roles: admins },
+      { path: 'developer', label: 'Developer', icon: Code, roles: admins },
       { path: 'settings', label: 'Settings', icon: Settings, roles: admins },
     ],
   },

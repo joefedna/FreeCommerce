@@ -8,16 +8,19 @@ import { api, type AssistantSetup } from '@/lib/admin/api';
 import type { ServiceId } from '@/src/lib/assistant';
 import { ask } from './ask';
 import { Upgrade } from './connections';
-import { Loading, More, Notice, Section, TextField } from './ui';
+import { Loading, More, Notice, PageHeader, Section, TextField } from './ui';
 
 export const useAssistant = () => useQuery({ queryKey: ['assistant'], queryFn: api.getAssistant });
 
-export function AssistantCard() {
+export function Assistant() {
   const { data, error } = useAssistant();
   return (
-    <Section title="Design assistant">
-      {error ? <Notice tone="error">{error.message}</Notice> : data ? <AssistantAccess data={data} /> : <Loading />}
-    </Section>
+    <div>
+      <PageHeader title="Assistant" />
+      <Section title="Design assistant">
+        {error ? <Notice tone="error">{error.message}</Notice> : data ? <AssistantAccess data={data} /> : <Loading />}
+      </Section>
+    </div>
   );
 }
 

@@ -231,7 +231,7 @@ function WhatsApp({ initial }: { initial: WhatsAppSetup }) {
 export function CourierForm() {
   const { data, error } = useQuery({ queryKey: ['courier'], queryFn: api.getCourier });
   return (
-    <Section title="Couriers (Shiprocket)">
+    <Section title="Shiprocket">
       {error ? <Notice tone="error">{error.message}</Notice> : data ? <Courier key={String(data.configured)} initial={data} /> : <Loading />}
     </Section>
   );

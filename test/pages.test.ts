@@ -161,6 +161,19 @@ describe('the pages', () => {
     expect(live).not.toContain('Not answered yet');
   });
 
+  it('keep the words of a wide banner away from the edge until it has a photo', async () => {
+    const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
+    const banner = async (hero_image_url: string) => {
+      await s.admin('PUT', '/v1/settings/design', { ...storefront, hero_layout: 'halves', hero_wide: true, hero_slides: [], hero_image_url });
+      expect((await s.admin('POST', '/v1/settings/design/publish')).status).toBe(200);
+      return ((await page('/')).data as string).match(/<section[^>]*data-part="hero"[^>]*>/)![0];
+    };
+    expect(await banner('')).toContain('px-4');
+    expect(await banner('https://example.com/silk.jpg')).not.toContain('px-4');
+    await s.admin('PUT', '/v1/settings/design', storefront);
+    await s.admin('POST', '/v1/settings/design/publish');
+  });
+
   it('end with the copyright notice of the owner, the standard one, or none', async () => {
     const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
     const last = async (copyright: string | null) => {
@@ -213,6 +226,8 @@ describe('the pages', () => {
     expect(await moved('/admin/appearance')).toBe('/admin/build/editor');
     expect(await moved('/admin/design?page=about')).toBe('/admin/build/editor?page=about');
     expect(await moved('/admin/pages')).toBe('/admin/build');
+    expect(await moved('/admin/webhooks')).toBe('/admin/developer?show=webhooks');
+    expect(await moved('/admin/locations')).toBe('/admin/inventory?show=locations');
     expect(await moved('/?q=mug')).toBe('/products?q=mug');
     expect(await moved('/cart.html')).toBe('/cart');
   });

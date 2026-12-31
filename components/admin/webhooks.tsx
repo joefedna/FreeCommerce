@@ -33,7 +33,7 @@ export function Webhooks() {
 
   return (
     <div>
-      <PageHeader title="Webhooks">
+      <PageHeader title="Developer">
         <Button type="button" onClick={() => setAdding(true)}>
           <Plus /> Add webhook
         </Button>

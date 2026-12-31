@@ -13,6 +13,7 @@ import { editorOf } from './editor-address';
 import { Pages } from './pages';
 import { Panel } from './panel';
 import { StoreMenus } from './store-menus';
+import { ThemeStore } from './theme-store';
 import { Themes } from './themes';
 import { Loading, Notice, PageHeader, Views } from './ui';
 
@@ -21,7 +22,9 @@ export function Build() {
   const router = useRouter();
   const { role } = useSession();
   const admin = role === 'admin';
-  const show = useSearchParams().get('show') === 'themes' && admin ? 'themes' : '';
+  const asked = useSearchParams().get('show');
+  const show = admin && (asked === 'themes' || asked === 'store') ? asked : '';
+  const go = (next: string) => router.replace(next ? `/admin/build?show=${next}` : '/admin/build');
   const [making, setMaking] = useState(false);
   const [writing, setWriting] = useState<Partial<StorePage> | null>(null);
   const { data, error } = useQuery({ queryKey: ['pages'], queryFn: () => api.getPages() });
@@ -45,11 +48,13 @@ export function Build() {
       </PageHeader>
       {admin && (
         <div className="mb-6">
-          <Views label="Build" value={show} onChange={(next) => router.replace(next ? `/admin/build?show=${next}` : '/admin/build')} options={{ '': 'Pages', themes: 'Themes' }} />
+          <Views label="Build" value={show} onChange={go} options={{ '': 'Pages', themes: 'Themes', store: 'Theme store' }} />
         </div>
       )}
       {show === 'themes' ? (
-        <Themes pages={data.items} />
+        <Themes pages={data.items} onBrowse={() => go('store')} />
+      ) : show === 'store' ? (
+        <ThemeStore pages={data.items} />
       ) : (
         <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
           <Pages items={data.items} design={design.data} editing={writing} onEdit={setWriting} />

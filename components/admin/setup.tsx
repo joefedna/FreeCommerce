@@ -286,7 +286,7 @@ export function Setup() {
 
               {step === 'email' && (
                 <>
-                  <p>Order updates and sign-in codes go out through a service of your choice. You can leave this empty and do it later under Settings.</p>
+                  <p>Order updates and sign-in codes go out through a service of your choice. You can leave this empty and do it later under Notifications.</p>
                   <MailerSelect
                     value={mailer}
                     cloudflare={false}

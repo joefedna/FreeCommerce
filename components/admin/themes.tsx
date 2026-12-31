@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, Download, Monitor, Palette, Smartphone, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Bot, Download, Monitor, Smartphone, Sparkles, Store, Trash2, Upload } from 'lucide-react';
 import { cn } from 'cn';
-import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -20,12 +19,10 @@ import { ScaledFrame } from './design/scaled-frame';
 import { Swatches } from './design/swatches';
 import { Panel } from './panel';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, CopyButton, Loading, Notice, SearchField, TextArea, Views } from './ui';
+import { Check, CopyButton, Loading, Notice, TextArea, Views } from './ui';
 
-const KINDS: Record<NonNullable<StoreTheme['kind']>, string> = { indian: 'Indian', quiet: 'Quiet', natural: 'Natural', luxury: 'Luxury', bold: 'Bold', playful: 'Playful', vintage: 'Vintage', practical: 'Practical' };
-type Shelf = '' | 'own' | keyof typeof KINDS;
 /** Every picture is a whole page, so only some are drawn at first. */
-const AT_ONCE = 12;
+export const AT_ONCE = 12;
 
 const viewOf = (token: string, theme: string, palette: string, path = '/') => `${path}?${new URLSearchParams({ preview: token, theme, palette })}`;
 
@@ -53,35 +50,26 @@ function Describe() {
   );
 }
 
-/** Every theme, drawn with the products and photos of this store. */
-export function Themes({ pages }: { pages: StorePage[] }) {
+/** The themes of this store, drawn with its products and photos. */
+export function Themes({ pages, onBrowse }: { pages: StorePage[]; onBrowse: () => void }) {
   const client = useQueryClient();
   const [open, setOpen] = useState<{ theme: StoreTheme; palette: string } | null>(null);
   const [prompting, setPrompting] = useState(false);
-  const [shelf, setShelf] = useState<Shelf>('');
-  const [search, setSearch] = useState('');
   const [most, setMost] = useState(AT_ONCE);
   const file = useRef<HTMLInputElement>(null);
   const themes = useQuery({ queryKey: ['themes'], queryFn: () => api.getThemes() });
   const design = useQuery({ queryKey: ['design', 'themes'], queryFn: () => api.getDesign(), staleTime: 0 });
-  const refresh = () => client.invalidateQueries({ queryKey: ['themes'] });
-  const upload = useMutation({ mutationFn: async (chosen: File) => api.uploadTheme(await chosen.text()), onSuccess: async () => {
-    setShelf('');
-    setSearch('');
-    await refresh();
-  } });
+  const refresh = async () => {
+    await Promise.all([client.invalidateQueries({ queryKey: ['themes'] }), client.invalidateQueries({ queryKey: ['theme-store'] })]);
+  };
+  const upload = useMutation({ mutationFn: async (chosen: File) => api.uploadTheme(await chosen.text()), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: string) => api.deleteTheme(id), onSuccess: refresh });
   const error = themes.error ?? design.error;
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!themes.data || !design.data) return <Loading />;
   const { token, storefront } = design.data;
-  const all = themes.data.items;
-  const wanted = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = all.filter((t) => (!shelf || (shelf === 'own' ? t.own : t.kind === shelf)) && wanted.every((w) => `${t.name} ${t.description} ${t.kind ?? ''}`.toLowerCase().includes(w)));
-  const narrow = (change: () => void) => {
-    change();
-    setMost(AT_ONCE);
-  };
+  // The one that the store wears comes first.
+  const all = [...themes.data.items].sort((a, b) => Number(b.id === storefront.theme_id) - Number(a.id === storefront.theme_id));
   const failed = upload.error ?? remove.error;
   return (
     <div>
@@ -89,11 +77,14 @@ export function Themes({ pages }: { pages: StorePage[] }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted-foreground">Each picture is your own store in that theme. Shoppers see nothing until you publish.</p>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setPrompting(true)}>
-            <Bot /> Make with a coding agent
+          <Button type="button" onClick={onBrowse}>
+            <Store /> Browse theme store
           </Button>
           <Button type="button" variant="outline" disabled={upload.isPending} onClick={() => file.current?.click()}>
             <Upload /> {upload.isPending ? 'Uploading...' : 'Upload theme'}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setPrompting(true)}>
+            <Bot /> Make with a coding agent
           </Button>
           <input
             ref={file}
@@ -110,50 +101,29 @@ export function Themes({ pages }: { pages: StorePage[] }) {
       </div>
       {failed && <Notice tone="error">{failed.message}</Notice>}
       {upload.data && !upload.isPending && <Notice tone="success">{upload.data.name} was added.</Notice>}
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <SearchField label="Search themes" placeholder="Sarees, coffee, toys..." value={search} onChange={(e) => narrow(() => setSearch(e.target.value))} className="lg:max-w-64" />
-        <div className="min-w-0 flex-1">
-          <Views label="Kind of theme" value={shelf} onChange={(v) => narrow(() => setShelf(v))} options={{ '': `All ${all.length}`, ...(all.some((t) => t.own) && { own: 'Yours' }), ...KINDS }} />
-        </div>
-      </div>
-      {!found.length && (
-        <EmptyState icon={Palette} title="No themes match" text="Try another word, or describe what you want to the assistant above.">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              narrow(() => {
-                setSearch('');
-                setShelf('');
-              })
-            }
-          >
-            See all themes
-          </Button>
-        </EmptyState>
-      )}
       <ul className="grid gap-6 sm:grid-cols-2">
-        {found.slice(0, most).map((theme) => (
-          <ThemeCard
-            key={theme.id}
-            theme={theme}
-            token={token}
-            now={theme.id === storefront.theme_id ? storefront.accent : null}
-            onOpen={(palette) => setOpen({ theme, palette })}
-            onRemove={async () => {
-              if (await ask({ title: `Delete ${theme.name}?`, text: 'A store that wears it keeps its look.', action: 'Delete', danger: true })) remove.mutate(theme.id);
-            }}
-          />
+        {all.slice(0, most).map((theme) => (
+          <ThemeCard key={theme.id} theme={theme} token={token} now={theme.id === storefront.theme_id ? storefront.accent : null} onOpen={(palette) => setOpen({ theme, palette })}>
+            {theme.source !== 'included' && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title="Delete"
+                aria-label={`Delete ${theme.name}`}
+                onClick={async () => {
+                  const text = `${theme.id === storefront.theme_id ? 'Your store keeps its look. ' : ''}${theme.source === 'store' ? 'You can add it again from the theme store.' : 'This cannot be undone.'}`;
+                  if (await ask({ title: `Delete ${theme.name}?`, text, action: 'Delete', danger: true })) remove.mutate(theme.id);
+                }}
+              >
+                <Trash2 />
+              </Button>
+            )}
+          </ThemeCard>
         ))}
       </ul>
-      {found.length > most && (
-        <div className="mt-6 text-center">
-          <Button type="button" variant="outline" onClick={() => setMost(most + AT_ONCE)}>
-            Show more themes
-          </Button>
-        </div>
-      )}
-      {open && <ThemeView {...open} design={design.data} pages={pages} onPalette={(palette) => setOpen({ ...open, palette })} onClose={() => setOpen(null)} />}
+      {all.length > most && <ShowMore onClick={() => setMost(most + AT_ONCE)} />}
+      {open && <ThemeView {...open} full={async () => open.theme} design={design.data} pages={pages} onPalette={(palette) => setOpen({ ...open, palette })} onClose={() => setOpen(null)} />}
       <Panel open={prompting} onClose={() => setPrompting(false)} title="Make a theme with a coding agent">
         <AgentPrompt />
       </Panel>
@@ -161,28 +131,35 @@ export function Themes({ pages }: { pages: StorePage[] }) {
   );
 }
 
-function ThemeCard({ theme, token, now, onOpen, onRemove }: { theme: StoreTheme; token: string; /** The colour of the store, when it wears this theme */ now: string | null; onOpen: (palette: string) => void; onRemove: () => void }) {
+export const ShowMore = ({ onClick }: { onClick: () => void }) => (
+  <div className="mt-6 text-center">
+    <Button type="button" variant="outline" onClick={onClick}>
+      Show more themes
+    </Button>
+  </div>
+);
+
+/** What there is to see of a theme, whether the store has it yet or not. */
+type Look = Pick<StoreTheme, 'id' | 'name' | 'description' | 'palettes'> & { pages: { slug: string; title: string }[] };
+
+export function ThemeCard({ theme, token, now, badge, onOpen, children }: { theme: Look; token: string; /** The colour of the store, when it wears this theme */ now: string | null; badge?: string; onOpen: (palette: string) => void; children?: ReactNode }) {
   const [palette, setPalette] = useState((theme.palettes.find((p) => p.accent === now) ?? theme.palettes[0]).id);
   return (
-    <li className="overflow-hidden rounded-xl border bg-card">
+    <li className="flex flex-col overflow-hidden rounded-xl border bg-card">
       <button type="button" onClick={() => onOpen(palette)} aria-label={`Look at ${theme.name}`} className="group block w-full border-b outline-offset-[-3px] focus-visible:outline-3">
         <ScaledFrame still src={viewOf(token, theme.id, palette)} title={`Your store in ${theme.name}`} width={1280} className="aspect-[4/3.6]" />
       </button>
-      <div className="space-y-3 p-4">
+      <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-semibold">{theme.name}</h2>
-          {now && <Badge variant="secondary">In use</Badge>}
+          {(now || badge) && <Badge variant="secondary">{now ? 'In use' : badge}</Badge>}
         </div>
-        <p className="text-sm text-muted-foreground">{theme.description}</p>
+        <p className="flex-1 text-sm text-muted-foreground">{theme.description}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Swatches palettes={theme.palettes} chosen={palette} onPick={(p) => setPalette(p.id)} />
-          <div className="flex gap-1">
-            {theme.own && (
-              <Button type="button" variant="ghost" size="icon" title="Delete" aria-label={`Delete ${theme.name}`} onClick={onRemove}>
-                <Trash2 />
-              </Button>
-            )}
-            <Button type="button" onClick={() => onOpen(palette)}>
+          <div className="ml-auto flex gap-1">
+            {children}
+            <Button type="button" variant={badge === undefined ? 'default' : 'outline'} onClick={() => onOpen(palette)}>
               Look closer
             </Button>
           </div>
@@ -195,7 +172,7 @@ function ThemeCard({ theme, token, now, onOpen, onRemove }: { theme: StoreTheme;
 type Shown = 'home' | 'product' | 'collection' | 'cart';
 
 /** One theme on the whole screen, and the choice of what to take from it. */
-function ThemeView({ theme, palette, design, pages, onPalette, onClose }: { theme: StoreTheme; palette: string; design: Design; pages: StorePage[]; onPalette: (palette: string) => void; onClose: () => void }) {
+export function ThemeView({ theme, palette, full, buy, design, pages, onPalette, onClose }: { theme: Look; palette: string; /** The theme itself, which is added first when the store does not have it */ full: () => Promise<StoreTheme>; /** Instead of using it, when it is not paid for */ buy?: { label: string; onBuy: () => void }; design: Design; pages: StorePage[]; onPalette: (palette: string) => void; onClose: () => void }) {
   const router = useRouter();
   const client = useQueryClient();
   const [shown, setShown] = useState<Shown>('home');
@@ -216,9 +193,10 @@ function ThemeView({ theme, palette, design, pages, onPalette, onClose }: { them
   const missing = theme.pages.filter((p) => !pages.some((own) => own.slug === p.slug));
   const use = useMutation({
     mutationFn: async () => {
+      const { pages: whole } = await full();
       if (!withPages) return;
       const stock = { collections: collections.data?.items ?? [], photos: design.photos };
-      for (const p of missing) await api.savePage(p.slug, { title: p.title, body: '', in_footer: true, design: { show_title: p.show_title, sections: fill(p.sections, stock) } });
+      for (const p of whole.filter((p) => missing.some((m) => m.slug === p.slug))) await api.savePage(p.slug, { title: p.title, body: '', in_footer: true, design: { show_title: p.show_title, sections: fill(p.sections, stock) } });
       await client.invalidateQueries({ queryKey: ['pages'] });
     },
     onSuccess: () => router.push(`/admin/build/editor?${new URLSearchParams({ theme: theme.id, palette, ...(!whole && { only: 'look' }) })}`),
@@ -257,10 +235,16 @@ function ThemeView({ theme, palette, design, pages, onPalette, onClose }: { them
                 </label>
               ))}
             </fieldset>
-            {missing.length > 0 && <Check label={`Also add ${missing.map((p) => p.title).join(', ')} as drafts`} checked={withPages} onChange={setWithPages} />}
-            <Button type="button" className="ml-auto max-sm:w-full" disabled={use.isPending} onClick={() => use.mutate()}>
-              {use.isPending ? 'Getting it ready...' : 'Use this theme'}
-            </Button>
+            {!buy && missing.length > 0 && <Check label={`Also add ${missing.map((p) => p.title).join(', ')} as drafts`} checked={withPages} onChange={setWithPages} />}
+            {buy ? (
+              <Button type="button" className="ml-auto max-sm:w-full" onClick={buy.onBuy}>
+                {buy.label}
+              </Button>
+            ) : (
+              <Button type="button" className="ml-auto max-sm:w-full" disabled={use.isPending} onClick={() => use.mutate()}>
+                {use.isPending ? 'Getting it ready...' : 'Use this theme'}
+              </Button>
+            )}
           </div>
           <p className="text-muted-foreground">Your own words and photos stay. You can change everything, or undo it, before you publish.</p>
           {use.error && <Notice tone="error">{use.error.message}</Notice>}

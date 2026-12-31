@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, History as HistoryIcon, ImageIcon, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from '@/components/link';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,9 @@ import { Input } from '@/components/ui/input';
 import { api, type InventoryItem, type StockChange } from '@/lib/admin/api';
 import { dateTime } from '@/lib/format';
 import { DataTable } from './data-table';
+import { Locations } from './locations';
 import { Panel } from './panel';
-import { Filter, Loading, NoMatch, Notice, PageButton, PageHeader, SearchField, SelectField, TextField, Toolbar } from './ui';
+import { Filter, Loading, NoMatch, Notice, PageButton, PageHeader, SearchField, SelectField, TextField, Toolbar, usePageTabs } from './ui';
 
 const REASONS = { restock: 'New stock', correction: 'Correction', damaged: 'Damaged', return: 'Return' };
 const LOW = 5;
@@ -41,14 +42,27 @@ const EMPTY: Record<string, [title: string, text: string]> = {
 };
 
 export function Inventory() {
+  const [show, tabs] = usePageTabs('inventory', 'Inventory', { '': 'Stock', locations: 'Locations' });
+  // Kept here, so that a look at the locations does not lose what was typed.
+  const [place, setPlace] = useState('');
+  /** New counts that were typed and not saved yet, for the place that is shown. */
+  const [typed, setTyped] = useState<Typed>({});
+  return (
+    <div className="space-y-5">
+      {tabs}
+      {show ? <Locations /> : <Counts place={place} setPlace={setPlace} typed={typed} setTyped={setTyped} />}
+    </div>
+  );
+}
+
+type Typed = Record<string, string>;
+
+function Counts({ place, setPlace, typed, setTyped }: { place: string; setPlace: (place: string) => void; typed: Typed; setTyped: Dispatch<SetStateAction<Typed>> }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('');
-  const [place, setPlace] = useState('');
   const [limit, setLimit] = useState(SHOWN);
   const [open, setOpen] = useState<string | null>(null);
-  /** New counts that were typed and not saved yet, for the place that is shown. */
-  const [typed, setTyped] = useState<Record<string, string>>({});
   const { data, error, isFetching } = useQuery({ queryKey: ['inventory'], queryFn: () => api.getInventory() });
 
   const items = data?.items ?? [];

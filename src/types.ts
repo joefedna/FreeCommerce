@@ -30,6 +30,8 @@ export type Env = {
   PUBLIC_URL?: string;
   /** The header with the visitor's address, for running outside Cloudflare. See worker/proxy.ts. */
   CLIENT_IP_HEADER?: string;
+  /** Another theme store than the one at freecommerce.in. See lib/theme-catalogue.ts. */
+  THEME_STORE_URL?: string;
 };
 
 export type DOStub = {

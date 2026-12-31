@@ -14,11 +14,10 @@ type LoginProps = {
   joining: boolean;
 };
 
-type Mode = 'email' | 'key' | 'join' | 'reset' | 'forgot' | 'recover';
+type Mode = 'email' | 'join' | 'reset' | 'forgot' | 'recover';
 
 const TEXT: Record<Mode, { title: string; text: string; button: string }> = {
   email: { title: 'Sign in to your store', text: 'Use your email address and password.', button: 'Sign in' },
-  key: { title: 'Sign in to your store', text: 'Use an admin key of the store.', button: 'Sign in' },
   join: { title: 'Join the store', text: 'Choose a password. You will sign in with it and your email address.', button: 'Join' },
   reset: { title: 'Choose a new password', text: 'You will be signed out everywhere else.', button: 'Save and sign in' },
   forgot: { title: 'Forgot your password?', text: 'Enter the email address that you sign in with, and we send a link to choose a new one.', button: 'Send link' },
@@ -37,7 +36,6 @@ export function Login({ onSignIn, joining }: LoginProps) {
   const [form, setForm] = useState({
     email: '',
     password: '',
-    key: '',
     setup_code: '',
   });
   const [error, setError] = useState('');
@@ -79,7 +77,6 @@ export function Login({ onSignIn, joining }: LoginProps) {
         return setLoading(false);
       }
       await onSignIn(async () => {
-        if (mode === 'key') return form.key.trim();
         if (mode === 'join' || mode === 'reset') return (await api.join(location.hash.slice(1), password)).token;
         if (mode === 'recover') return (await api.recover({ setup_code, email, password })).token;
         return (await api.login(email, password)).token;
@@ -125,12 +122,10 @@ export function Login({ onSignIn, joining }: LoginProps) {
                       {...field('setup_code')}
                     />
                   )}
-                  {mode !== 'key' && mode !== 'join' && mode !== 'reset' && (
+                  {mode !== 'join' && mode !== 'reset' && (
                     <TextField label="Email" type="email" autoComplete="username" required {...field('email')} />
                   )}
-                  {mode === 'key' ? (
-                    <TextField label="Admin key" type="password" autoComplete="off" placeholder="sk_..." required {...field('key')} />
-                  ) : mode === 'forgot' ? null : (
+                  {mode !== 'forgot' && (
                     <TextField
                       label={mode === 'recover' || mode === 'reset' ? 'New password' : 'Password'}
                       type="password"
@@ -162,9 +157,6 @@ export function Login({ onSignIn, joining }: LoginProps) {
                         Forgot password
                       </Button>
                     )}
-                    <Button type="button" variant="link" className="h-auto p-0" onClick={() => change('key')}>
-                      Use an admin key
-                    </Button>
                   </>
                 ) : (
                   <>

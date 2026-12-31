@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { FILLED, Hero, LOOSE } from '@/components/store/hero';
+import { FILLED, Hero, LOOSE, reachesEdges } from '@/components/store/hero';
 import { HeroSlider } from '@/components/store/hero-slider';
 import { Sections } from '@/components/store/home-section';
 import { offerText } from '@/components/store/price';
@@ -15,7 +15,7 @@ export default async function Home() {
     ...(store.free_shipping_above_cents ? [`Free shipping on orders above ${money(store.free_shipping_above_cents)}`] : []),
   ];
   const many = look.hero_slides.length > 0;
-  const filled = FILLED.includes(look.hero_layout);
+  const filled = many ? FILLED.includes(look.hero_layout) : reachesEdges(look.hero_layout, look.hero_image_url);
   const colour = paint(look.hero_styles.box);
   // Around a banner that reaches its edges there is no space for the colour. The half with words has it.
   const boxed = Boolean(colour) && !(filled && (look.hero_image_url || look.hero_layout.startsWith('halves')));

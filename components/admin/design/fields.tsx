@@ -20,7 +20,7 @@ import { Sortable, moved } from '../sortable';
 import { FooterCredit } from './footer-credit';
 import { LinkField } from './link-field';
 import { FooterMenus, TopMenu } from './menus';
-import { Check, CheckList, CopyField, Field, ImagePicker, SearchField, SelectField, TextArea, TextField } from '../ui';
+import { Check, CheckList, Field, ImagePicker, SearchField, SelectField, TextArea, TextField } from '../ui';
 
 const Stack = ({ children }: { children: ReactNode }) => <div className="space-y-4">{children}</div>;
 
@@ -271,17 +271,6 @@ export function FooterFields({ design, change, collections, spot }: Props & { /*
 }
 
 /** What Google asks for. The addresses follow from where the store is. */
-export function FoundFields() {
-  const address = useQuery({ queryKey: ['settings'], queryFn: () => api.getSettings() }).data?.storefront.url;
-  if (!address) return null;
-  return (
-    <Stack>
-      <CopyField label="Sitemap" hint="Add it in Google Search Console, so that Google finds every product and page." value={`${address}/sitemap.xml`} />
-      <CopyField label="Product feed" hint="Add it in Google Merchant Center to show your products on Google Shopping." value={`${address}/feeds/google.xml`} />
-    </Stack>
-  );
-}
-
 type ToneName = HomeSection['tone'];
 /** One of the colours of the store, or any other one. */
 const Tone = ({ label = 'Colour behind it', value, own, accent, onChange }: { label?: string; value: ToneName; own?: string; accent: string; onChange: (tone: ToneName, own?: string) => void }) => (

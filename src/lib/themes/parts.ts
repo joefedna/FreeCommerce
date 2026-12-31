@@ -7,7 +7,8 @@ import type { Block, HomeSection } from '../sections';
 
 export type Input = Omit<z.input<typeof Theme>, 'format' | 'version' | 'author' | 'license' | 'release'>;
 /** What the list of themes can be narrowed down to. */
-export type Kind = 'quiet' | 'indian' | 'natural' | 'luxury' | 'bold' | 'playful' | 'vintage' | 'practical';
+export const KINDS = ['indian', 'quiet', 'natural', 'luxury', 'bold', 'playful', 'vintage', 'practical'] as const;
+export type Kind = (typeof KINDS)[number];
 
 export const colours = (background: string, surface: string, text: string, quiet: string, line: string, second: string) => ({ background, surface, text, quiet, line, second });
 export const ticker = (texts: string[], given: Partial<Section<'ticker'>> = {}) => make('ticker', { wide: true, items: texts.map((text) => ({ text })), ...given });

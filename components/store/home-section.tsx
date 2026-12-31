@@ -13,7 +13,7 @@ import { CollectionGrid } from './collection-grid';
 import { ContactSection } from './contact-section';
 import { Countdown } from './countdown';
 import { FreeSection, blockFilled } from './free-section';
-import { FILLED, Hero } from './hero';
+import { Hero, reachesEdges } from './hero';
 import { Icon } from './icon';
 import { Photo } from './photo';
 import { ProductCard, ProductGrid, ProductLine } from './product-card';
@@ -66,7 +66,7 @@ const Aside = ({ section, instead, under, children }: { section: Section; instea
 
 /** Whether a banner reaches the edges of its section, so that there is no space around it. */
 const fills = (s: Section) =>
-  (s.type === 'banner' && FILLED.includes(s.layout) && (Boolean(s.image_url) || s.layout.startsWith('halves'))) ||
+  (s.type === 'banner' && reachesEdges(s.layout, s.image_url)) ||
   (s.type === 'story' && s.layout === 'cover' && Boolean(s.image_url)) ||
   (s.type === 'countdown' && s.layout === 'photo' && Boolean(s.image_url)) ||
   (s.type === 'photos' && s.layout === 'strip') ||

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ELEMENTS, KINDS, ROWS, elementSection, elementsOf, emptyRow, layoutsOf } from '../lib/elements';
 import { applyLook, applyTheme } from '../src/lib/apply-theme';
 import { standardFooter, standardMenu, workingMenus } from '../src/lib/menus';
@@ -17,11 +17,8 @@ const problems = (theme: object) => Theme.safeParse(theme).error?.issues.map((i)
 const stock = { collections: [{ id: 'a', product_count: 3 }, { id: 'b', product_count: 2 }, { id: 'empty', product_count: 0 }], photos: ['https://x.example/1.jpg', 'https://x.example/2.jpg', 'https://x.example/3.jpg'] };
 
 describe('the themes that come with a store', () => {
-  it('are forty, each with colours, a home page and other pages', () => {
-    expect(THEMES).toHaveLength(40);
-    expect(new Set(THEMES.map((t) => t.id)).size).toBe(40);
-    // No two of them share both their letters and the shape of their first screen.
-    expect(new Set(THEMES.map((t) => `${t.look.heading_font} ${t.home.hero.layout}`)).size).toBe(40);
+  it('are three, each with colours, a home page and other pages', () => {
+    expect(THEMES.map((t) => t.id)).toEqual(['plain', 'gallery', 'haveli']);
     for (const t of THEMES) {
       expect(t.palettes.length, t.id).toBeGreaterThanOrEqual(3);
       expect(t.home.sections.length, t.id).toBeGreaterThanOrEqual(5);
@@ -42,7 +39,7 @@ describe('the themes that come with a store', () => {
 });
 
 describe('putting on a theme', () => {
-  const [plain, , haveli, , , varsity] = THEMES;
+  const [plain, gallery, haveli] = THEMES;
   const own = Storefront.parse({
     hero_title: 'Kochi Tees',
     logo_url: 'https://x.example/l.svg',
@@ -70,12 +67,12 @@ describe('putting on a theme', () => {
   });
 
   it('leaves nothing of the theme before it', () => {
-    const now = applyTheme(applyTheme(own, haveli, stock), varsity, stock, { before: haveli });
+    const now = applyTheme(applyTheme(own, haveli, stock), gallery, stock, { before: haveli });
     expect(JSON.stringify(now)).not.toMatch(/For weddings|Shop by occasion/);
     expect(now.home_sections.filter((s) => s.type === 'story')).toEqual([expect.objectContaining({ title: 'Our mill' })]);
     expect(now.home_sections.find((s) => s.type === 'story')).not.toMatchObject({ layout: 'arch' });
     // Words of a theme are not the owner's, so another theme brings its own.
-    expect(applyTheme(applyTheme(Storefront.parse({}), haveli, stock), varsity, stock, { before: haveli }).hero_title).toBe(varsity.home.hero.title);
+    expect(applyTheme(applyTheme(Storefront.parse({}), haveli, stock), gallery, stock, { before: haveli }).hero_title).toBe(gallery.home.hero.title);
   });
 
   it('can change only the look', () => {
@@ -198,8 +195,7 @@ describe('themes in a store', () => {
     expect(status).toBe(200);
     expect(data.css_hash).toMatch(/^[0-9a-f]{32}$/);
     const list = (await s.admin('GET', '/v1/themes')).data.items;
-    expect(list).toHaveLength(41);
-    expect(list[0]).toMatchObject({ id: 'monsoon', own: true });
+    expect(list.map((t: any) => [t.id, t.source])).toEqual([['monsoon', 'upload'], ['plain', 'included'], ['gallery', 'included'], ['haveli', 'included']]);
     expect((await s.admin('POST', '/v1/themes', { ...example(), id: 'haveli' })).status).toBe(400);
     expect((await s.admin('POST', '/v1/themes', { ...example(), css: '@import "x"' })).status).toBe(400);
 
@@ -214,5 +210,89 @@ describe('themes in a store', () => {
     const styles = await s.call('GET', `/theme-styles/${data.css_hash}.css`);
     expect(styles.status).toBe(200);
     expect((await s.call('GET', '/theme-styles/00000000000000000000000000000000.css')).status).toBe(404);
+  });
+});
+
+describe('the theme store', () => {
+  let s: Store;
+  const listed = (id: string, more: object = {}) => ({ theme: { ...example(), id, name: id }, kind: 'natural', tier: 'free', price_cents: 0, buy_url: null, ...more });
+  beforeEach(async () => {
+    s = await createStore();
+    s.gateways.themeStore = [
+      listed('linen'),
+      listed('tide', { tier: 'pro', price_cents: 99900, buy_url: 'https://freecommerce.in/themes/tide' }),
+      // From a later version, or tampered with. Neither is shown.
+      listed('newer', { theme: { ...example(), id: 'newer', holograms: true } }),
+      listed('bad', { theme: { ...example(), id: 'bad', css: '@import "x"' } }),
+      listed('odd', { buy_url: 'javascript:alert(1)' }),
+    ];
+  });
+  afterEach(() => s.close());
+  const ids = async () => (await s.admin('GET', '/v1/themes')).data.items.map((t: any) => `${t.id} ${t.source}`);
+
+  it('is asked only when someone opens it, and shows what this version understands', async () => {
+    s.gateways.themeStore = null;
+    expect(await ids()).toEqual(['plain included', 'gallery included', 'haveli included']);
+    const down = await s.admin('GET', '/v1/themes/store');
+    expect([down.status, down.data.error.code]).toEqual([502, 'theme_store_unreachable']);
+    s.gateways.themeStore = [listed('linen'), listed('newer', { theme: { ...example(), holograms: true } })];
+    expect((await s.shop('GET', '/v1/themes/store')).status).toBe(403);
+    const { data } = await s.admin('GET', '/v1/themes/store');
+    expect(data.items).toEqual([expect.objectContaining({ id: 'linen', kind: 'natural', tier: 'free', added: false })]);
+    expect(data.items[0]).not.toHaveProperty('home');
+    // What it said before is still shown when it cannot be reached later.
+    s.gateways.themeStore = null;
+    expect((await s.admin('GET', '/v1/themes/store')).data.items).toHaveLength(1);
+  });
+
+  it('gives a store its own copy, which can be deleted', async () => {
+    expect((await s.admin('GET', '/v1/themes/store')).data.items.map((t: any) => t.id)).toEqual(['linen', 'tide']);
+    const { status, data } = await s.admin('POST', '/v1/themes/store/linen', {});
+    expect(status).toBe(200);
+    expect(data).toMatchObject({ id: 'linen', source: 'store', kind: 'natural', css_hash: expect.any(String) });
+    expect((await ids())[0]).toBe('linen store');
+    expect((await s.admin('GET', '/v1/themes/store')).data.items[0].added).toBe(true);
+    expect((await s.admin('POST', '/v1/themes/store/linen', {})).status).toBe(200);
+    expect(await ids()).toHaveLength(4);
+    expect((await s.admin('DELETE', '/v1/themes/linen')).status).toBe(200);
+    expect(await ids()).toHaveLength(3);
+    expect((await s.admin('POST', '/v1/themes/store/nothing', {})).status).toBe(404);
+    expect((await s.shop('POST', '/v1/themes/store/linen', {})).status).toBe(403);
+  });
+
+  it('never replaces a theme that the store uploaded', async () => {
+    await s.admin('POST', '/v1/themes', { ...example(), id: 'linen', name: 'Mine' });
+    expect((await s.admin('POST', '/v1/themes/store/linen', {})).status).toBe(409);
+    expect((await s.admin('GET', '/v1/themes')).data.items[0]).toMatchObject({ name: 'Mine', source: 'upload' });
+  });
+
+  it('asks for the key of a theme that is sold', async () => {
+    const add = (key?: string) => s.admin('POST', '/v1/themes/store/tide', { key });
+    expect((await add()).data.error).toMatchObject({ code: 'theme_not_bought' });
+    expect((await add('fct_wrong')).status).toBe(402);
+    expect((await ids())).toHaveLength(3);
+    expect((await add(' fct_right ')).status).toBe(200);
+    // The copy stays, and takes a newer release, without asking again.
+    expect((await add()).status).toBe(200);
+  });
+
+  it('can be looked at with the products of the store before anything is added', async () => {
+    const { token } = (await s.admin('GET', '/v1/settings/design')).data;
+    const look = async (theme: string) => (await s.shop('GET', `/v1/store?preview=${token}&theme=${theme}`)).data.appearance;
+    expect(await look('linen')).toMatchObject({ theme_id: 'linen', heading_font: 'fraunces' });
+    expect((await look('nothing')).theme_id).not.toBe('nothing');
+    expect(await ids()).toHaveLength(3);
+  });
+
+  it('gives a store that wears a theme from before its copy, once', async () => {
+    const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
+    await s.admin('PUT', '/v1/settings/design', { ...storefront, theme_id: 'linen' });
+    const listed = s.gateways.themeStore;
+    s.gateways.themeStore = null;
+    expect(await ids()).toHaveLength(3);
+    s.gateways.themeStore = listed;
+    expect((await ids())[0]).toBe('linen store');
+    await s.admin('DELETE', '/v1/themes/linen');
+    expect(await ids()).toHaveLength(3);
   });
 });

@@ -23,7 +23,7 @@ export function Locations() {
 
   return (
     <div>
-      <PageHeader title="Locations">
+      <PageHeader title="Inventory">
         <Button type="button" onClick={() => setEditing('new')}>
           <Plus /> Add location
         </Button>

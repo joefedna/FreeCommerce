@@ -75,7 +75,7 @@ function Gate({ children }: { children: ReactNode }) {
     const { staff, role, plan, setup_pending, pos_only } = await api.me();
     // Someone at the till, who signed in with a PIN. The dashboard asks for the password.
     if (pos_only) return role;
-    setSession({ role, name: staff?.name ?? null, email: staff?.email ?? null, plan, setup_pending });
+    setSession({ role, name: staff.name, email: staff.email, plan, setup_pending });
     return role;
   }, []);
 
@@ -133,7 +133,7 @@ function Gate({ children }: { children: ReactNode }) {
   };
   const signOut = () => {
     // The request reads the key before it is forgotten.
-    if (session?.name) api.logout().catch(() => {});
+    api.logout().catch(() => {});
     client.clear();
     clearKey();
     setSession(null);
@@ -195,6 +195,16 @@ function Bar({ page, plan, inside }: { page: string; plan: Session['plan']; insi
   );
 }
 
+/** On a low screen the open page can be further down the menu. */
+const intoView = (link: HTMLElement | null) => {
+  const menu = link?.closest('[data-sidebar=content]');
+  if (!menu) return;
+  // Runs at once, and again when the menu gets shorter because the store above it has loaded.
+  const watch = new ResizeObserver(() => link!.scrollIntoView({ block: 'nearest' }));
+  watch.observe(menu);
+  return () => watch.disconnect();
+};
+
 function Menu({ page, session, onSignOut }: { page: string; session: Session; onSignOut: () => void }) {
   const { setOpenMobile, isMobile } = useSidebar();
   const [dark, setDark] = useState(isDark);
@@ -224,7 +234,7 @@ function Menu({ page, session, onSignOut }: { page: string; session: Session; on
                       return (
                         <SidebarMenuItem key={path}>
                           <SidebarMenuButton asChild isActive={path === page} tooltip={label}>
-                            <Link href={`/admin/${path}`} aria-current={path === page ? 'page' : undefined} onClick={close}>
+                            <Link ref={path === page ? intoView : undefined} className="scroll-my-2" href={`/admin/${path}`} aria-current={path === page ? 'page' : undefined} onClick={close}>
                               <Icon />
                               <span>{label}</span>
                             </Link>
@@ -289,12 +299,9 @@ function Menu({ page, session, onSignOut }: { page: string; session: Session; on
   );
 }
 
-const ROLES: Record<string, string> = { admin: 'Admin', manager: 'Manager', orders: 'Orders', catalog: 'Catalogue' };
-
-/** Who is signed in: their initials, their name, and their email or what they may do. */
-function Who({ session: { name, email, role } }: { session: Session }) {
-  const shown = name || 'Store key';
-  const initials = shown
+/** Who is signed in: their initials, their name and their email. */
+function Who({ session: { name, email } }: { session: Session }) {
+  const initials = name
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
@@ -305,8 +312,8 @@ function Who({ session: { name, email, role } }: { session: Session }) {
         {initials}
       </span>
       <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-        <span className="truncate font-medium">{shown}</span>
-        <span className="truncate text-xs text-muted-foreground">{email || ROLES[role] || role}</span>
+        <span className="truncate font-medium">{name}</span>
+        <span className="truncate text-xs text-muted-foreground">{email}</span>
       </span>
     </>
   );

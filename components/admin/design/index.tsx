@@ -25,7 +25,7 @@ import { Panel } from '../panel';
 import { Sortable, moved } from '../sortable';
 import { StoreToast } from '../toast';
 import { Check, Loading, Notice, TextField } from '../ui';
-import { FoundFields, BlockFields, FooterFields, HeaderFields, HeroFields, LogoFields, LookFields, RowPicker, SETTINGS, SectionFields, settingsOf, StyleFields, type Device } from './fields';
+import { BlockFields, FooterFields, HeaderFields, HeroFields, LogoFields, LookFields, RowPicker, SETTINGS, SectionFields, settingsOf, StyleFields, type Device } from './fields';
 import { StorePages } from './link-field';
 import { FooterMenus, TopMenu } from './menus';
 import { EDITOR, editorOf } from '../editor-address';
@@ -80,7 +80,7 @@ export function Design() {
 type Draft = Storefront | PageDesign;
 type First = { page: { slug: string; title: string } | null; now: Draft; live: Draft | null; token: string; look: Storefront; photos: string[] };
 
-const PANELS = { style: 'Colours and style', logo: 'Brand logo', menu: 'Nav menu', footer: 'Footer menus', found: 'Search engines' };
+const PANELS = { style: 'Colours and style', logo: 'Brand logo', menu: 'Nav menu', footer: 'Footer menus' };
 const PARTS: Record<string, string> = { header: 'Header', hero: 'Top banner', footer: 'Footer', title: 'Title of the page' };
 /** What is open in the panel. Null is the list of everything. */
 /** What the page shows while something is open. */
@@ -376,7 +376,6 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
             {open.panel === 'logo' && <LogoFields design={home} change={change} />}
             {open.panel === 'menu' && <TopMenu design={home} change={change} collections={collections} />}
             {open.panel === 'footer' && <FooterMenus design={home} change={change} collections={collections} />}
-            {open.panel === 'found' && <FoundFields />}
           </>
         ),
       };
@@ -700,7 +699,6 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
               </div>
               {home && (
                 <div className="rounded-lg border">
-                  <Row onClick={() => go({ panel: 'found' })}>{PANELS.found}</Row>
                 </div>
               )}
             </div>

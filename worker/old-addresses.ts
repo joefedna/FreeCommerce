@@ -33,5 +33,7 @@ export function newAddress(url: URL): string | null {
   if (parts[0] === 'admin' && parts[1] === 'appearance') return '/admin/build/editor';
   if (parts[0] === 'admin' && parts[1] === 'design') return withQuery('/admin/build/editor');
   if (parts[0] === 'admin' && parts[1] === 'pages') return '/admin/build';
+  if (parts[0] === 'admin' && parts[1] === 'webhooks') return '/admin/developer?show=webhooks';
+  if (parts[0] === 'admin' && parts[1] === 'locations') return '/admin/inventory?show=locations';
   return url.pathname in MOVED ? withQuery(MOVED[url.pathname]) : null;
 }

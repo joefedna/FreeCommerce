@@ -181,7 +181,8 @@ ${selected ? `The owner has selected: ${selected}. "This" means that one.\n` : '
 Products: ${JSON.stringify(known.products.map(({ id, title, slug, image }) => ({ id, title, slug, photo: refs.get(image) })))}
 Pages: ${JSON.stringify(known.pages)}
 Photos: ${refs.size ? `photo:1 to photo:${refs.size}` : 'none yet'}
-Themes to put on: ${JSON.stringify(known.themes.map((t) => ({ id: t.id, description: t.description, palettes: t.palettes.map((p) => p.id) })))}`;
+Themes to put on: ${JSON.stringify(known.themes.map((t) => ({ id: t.id, description: t.description, palettes: t.palettes.map((p) => p.id) })))}
+More themes are in the theme store, which the owner opens under Build. You cannot add one. Say so when they ask for a theme that is not in this list.`;
 }
 
 const photosOf = ({ photos, products }: Known) => new Map([...new Set([...photos, ...products.map((p) => p.image)].filter(Boolean))].map((url, i) => [url, `photo:${i + 1}`]));

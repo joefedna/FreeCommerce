@@ -377,7 +377,9 @@ CREATE TABLE IF NOT EXISTS themes (
   id TEXT PRIMARY KEY,
   data TEXT NOT NULL,
   css_hash TEXT,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'upload',
+  kind TEXT
 );
 
 CREATE TABLE IF NOT EXISTS theme_styles (
@@ -651,6 +653,8 @@ CREATE INDEX IF NOT EXISTS idx_ucp_checkout_sessions_expires ON ucp_checkout_ses
 
 /** Columns added after the first release. Stores created before then get them on startup. */
 const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
+  ['themes', 'source', `TEXT NOT NULL DEFAULT 'upload'`],
+  ['themes', 'kind', 'TEXT'],
   ['pages', 'design', 'TEXT'],
   ['pages', 'draft', 'TEXT'],
   ['pages', 'published', 'INTEGER NOT NULL DEFAULT 1'],
