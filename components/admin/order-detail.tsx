@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Truck } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { api, type Order, type Role } from '@/lib/admin/api';
 import { COURIERS, courierLink, knownCourier } from '@/src/couriers/list';
 import { METHODS, ORDER_STATUSES, paymentText } from './orders';
@@ -476,7 +478,7 @@ function BookCourier({ order, onDone }: { order: Order; onDone: (order: Order) =
       </div>
       {isFetching && <Loading />}
       {(error ?? book.error) && <Notice tone="error">{(error ?? book.error)!.message}</Notice>}
-      {!isFetching && data?.items.length === 0 && <p>No courier delivers to this PIN code.</p>}
+      {!isFetching && data?.items.length === 0 && <EmptyState inside icon={Truck} title="No courier found" text="No courier delivers a parcel like this to this PIN code. Change the weight, or send it yourself." />}
       {!isFetching && data && data.items.length > 0 && (
         <>
           <p>

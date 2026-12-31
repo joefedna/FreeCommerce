@@ -754,7 +754,7 @@ async function content(section: Section, store: Store, parts: PageParts): Promis
     case 'products':
       return (
         <Titled section={section} instead="All products">
-          <ProductList filters={{}} perRow={section.per_row} />
+          <ProductList inPage filters={{}} perRow={section.per_row} />
         </Titled>
       );
     case 'collections': {

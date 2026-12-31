@@ -6,7 +6,7 @@ import { changeLook } from '../lib/design';
 import { getEmailConfig } from '../lib/email';
 import { Gstin, INDIAN_STATES } from '../lib/india';
 import { createRouter, jsonBody, jsonOk, secured } from '../lib/router';
-import { addSamples, refreshPages, removeSamples, sampleProducts } from '../lib/samples';
+import { addSamples, refreshPages, removeSamples, SAMPLE_KINDS, samplesLeft } from '../lib/samples';
 import { StoreSettings, Storefront, getSettings, isPending, readConfig, saveSettings, SETUP_PENDING, writeConfig } from '../lib/settings';
 import { newStorefrontKey } from '../lib/storefront-key';
 import { hashPassword } from '../lib/staff';
@@ -279,12 +279,13 @@ const list = createRouter();
 list.use('*', authMiddleware, adminOnly);
 
 list.openapi(
-  createRoute({ ...admin, method: 'get', path: '/', summary: 'What a new store still needs', responses: jsonOk('Null once it was put away') }),
+  createRoute({ ...admin, method: 'get', path: '/', summary: 'What a new store still needs', responses: jsonOk('The list, null once it was put away, and the samples that nobody has changed') }),
   async (c) => {
     const db = getDb(c.var.db);
-    if (!(await readConfig(db, CHECKLIST))) return c.json({ checklist: null }, 200);
-    const [samples, settings, email, pending, [{ own }], gateway, mailer] = await Promise.all([
-      sampleProducts(db),
+    const samples = await samplesLeft(db);
+    // Other pages ask for the samples also after the list was put away.
+    if (!(await readConfig(db, CHECKLIST))) return c.json({ checklist: null, samples }, 200);
+    const [settings, email, pending, [{ own }], gateway, mailer] = await Promise.all([
       getSettings(db),
       getEmailConfig(db),
       isPending(db),
@@ -294,10 +295,10 @@ list.openapi(
     ]);
     return c.json(
       {
+        samples,
         checklist: {
           setup: !pending,
-          samples: samples.length,
-          own_products: own - samples.length,
+          own_products: own - samples.products.length,
           payments: settings.cod.enabled || gateway !== null,
           online_payments: gateway !== null,
           email: Boolean(email),
@@ -322,12 +323,13 @@ list.openapi(
   createRoute({
     ...admin,
     method: 'delete',
-    path: '/samples',
-    summary: 'Remove the sample products',
-    description: 'Products that you changed stay, and those that were ordered are archived. Collections go when they are empty.',
+    path: '/samples/{kind}',
+    summary: 'Remove samples of one kind',
+    description: 'What you changed stays, and products that were ordered are archived. The sample collections go with the products.',
+    request: { params: z.object({ kind: z.enum(SAMPLE_KINDS) }) },
     responses: jsonOk('How many were deleted and archived'),
   }),
-  async (c) => c.json(await removeSamples(getDb(c.var.db)), 200)
+  async (c) => c.json(await removeSamples(getDb(c.var.db), c.req.valid('param').kind), 200)
 );
 
 export { app as setup, list as checklist };

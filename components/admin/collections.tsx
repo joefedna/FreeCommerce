@@ -1,14 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Tags } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Link } from '@/components/link';
 import { Picture } from '@/components/store/picture';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { api, type Category } from '@/lib/admin/api';
 import { DataTable } from './data-table';
-import { Loading, Nothing, Notice, PageHeader } from './ui';
+import { RemoveSamples, SampleBadge, useSamples } from './remove-samples';
+import { Loading, Notice, PageButton, PageHeader } from './ui';
 
 /** Parents followed by their children, each with its depth. */
 export function categoryTree(all: Category[], parent: string | null = null, depth = 0) {
@@ -23,6 +25,7 @@ export function categoryTree(all: Category[], parent: string | null = null, dept
 export function Collections() {
   const router = useRouter();
   const { data, error } = useQuery({ queryKey: ['categories'], queryFn: () => api.getCategories() });
+  const samples = useSamples('categories').collections;
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!data) return <Loading />;
   const tree = categoryTree(data.items);
@@ -35,8 +38,13 @@ export function Collections() {
           </Link>
         </Button>
       </PageHeader>
+      <RemoveSamples kind="collections" count={samples.length} className="mb-4" />
       {tree.length === 0 ? (
-        <Nothing>No collections yet. Choose the products yourself, or let a collection fill itself by tag, price or type.</Nothing>
+        <EmptyState icon={Tags} title="No collections yet" text="Group products for shoppers. Choose them yourself, or let a collection fill itself by tag, price or type.">
+          <PageButton to="collections/new" variant="default">
+            <Plus /> Add collection
+          </PageButton>
+        </EmptyState>
       ) : (
         <DataTable
           rows={tree}
@@ -51,6 +59,7 @@ export function Collections() {
                     <Picture src={category.cover_url} alt={category.name} />
                   </span>
                   {category.name}
+                  {samples.includes(category.id) && <SampleBadge />}
                 </span>
               ),
             },

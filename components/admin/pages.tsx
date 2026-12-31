@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ellipsis, Palette, Plus } from 'lucide-react';
+import { Ellipsis, FileText, Palette, Plus } from 'lucide-react';
 import { Link } from '@/components/link';
 import { api, type Design, type StorePage, type Storefront } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { date } from '@/lib/format';
@@ -17,7 +18,8 @@ import { DataTable } from './data-table';
 import { editorOf } from './editor-address';
 import { MarkdownEditor } from './markdown-editor';
 import { Panel } from './panel';
-import { Check, Nothing, Notice, TextField } from './ui';
+import { RemoveSamples, SampleBadge, useRemoveSamples, useSamples } from './remove-samples';
+import { Check, Notice, TextField } from './ui';
 import { WriteWithAi } from './write-with-ai';
 
 /** Payment gateways check that a store has these before they approve it. */
@@ -58,6 +60,9 @@ export function Pages({ items, design, editing, onEdit: setEditing }: { items: S
   const queryClient = useQueryClient();
   const missing = SUGGESTED.filter((title) => !items.some((p) => p.slug === toSlug(title)));
   const remove = useMutation({ mutationFn: (slug: string) => api.deletePage(slug), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }) });
+  const samples = useSamples('pages');
+  const clearHome = useRemoveSamples('home');
+  const isSample = (r: Row) => (r.own ? samples.pages.includes(r.own.slug) : r.id === 'home' && samples.home);
   const own: Row[] = items.map((p) => ({
     id: `own ${p.slug}`,
     title: p.title,
@@ -74,9 +79,14 @@ export function Pages({ items, design, editing, onEdit: setEditing }: { items: S
   return (
     <section>
       <h2 className="mb-3 font-semibold">Pages</h2>
-      {remove.error && <Notice tone="error">{remove.error.message}</Notice>}
+      {(remove.error || clearHome.error) && <Notice tone="error">{(remove.error ?? clearHome.error)!.message}</Notice>}
+      <RemoveSamples kind="pages" count={samples.pages.length} className="mb-4" />
       {rows.length === 0 ? (
-        <Nothing>No pages yet. Add one about your store, your policies or an offer.</Nothing>
+        <EmptyState icon={FileText} title="No pages yet" text="Add one about your store, your policies or an offer.">
+          <Button type="button" onClick={() => setEditing({})}>
+            <Plus /> New page
+          </Button>
+        </EmptyState>
       ) : (
         <DataTable
           rows={rows}
@@ -89,7 +99,7 @@ export function Pages({ items, design, editing, onEdit: setEditing }: { items: S
               cell: (r) => (
                 <>
                   {r.title}
-                  {!r.own && <span className="font-normal text-muted-foreground"> (System)</span>}
+                  {!r.own && <span className="font-normal text-muted-foreground"> (System)</span>} {isSample(r) && <SampleBadge />}
                 </>
               ),
             },
@@ -117,6 +127,20 @@ export function Pages({ items, design, editing, onEdit: setEditing }: { items: S
                       View in the store
                     </a>
                   </DropdownMenuItem>
+                )}
+                {!r.own && isSample(r) && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={clearHome.isPending}
+                      onSelect={async () => {
+                        if (await ask({ title: 'Remove the sample home page?', text: 'Its sample photos and words go from your store right away. Parts that you added or changed stay.', action: 'Remove', danger: true })) clearHome.mutate();
+                      }}
+                    >
+                      Remove sample content
+                    </DropdownMenuItem>
+                  </>
                 )}
                 {r.own && (
                   <>

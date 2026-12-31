@@ -701,6 +701,7 @@ const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
   ['payment_attempts', 'claimed_at', 'TEXT'],
   ['payment_attempts', 'rejected_at', 'TEXT'],
   ['payment_attempts', 'reject_note', 'TEXT'],
+  ['payment_attempts', 'screenshot', 'TEXT'],
   ['products', 'description_html', 'TEXT'],
   ['products', 'vendor', 'TEXT'],
   ['products', 'product_type', 'TEXT'],

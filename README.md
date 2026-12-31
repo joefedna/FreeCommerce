@@ -41,7 +41,7 @@ You need:
 1. Press **Deploy to Cloudflare** above. It copies this project to your GitHub or GitLab account and creates the database and file storage.
 2. For `SETUP_CODE`, make up a random text of at least 16 characters and save it somewhere safe. It proves the store is yours. For `SECRETS_KEY`, use another random text of at least 32 characters and save it too. It [encrypts the keys](SECURITY.md#encrypt-the-keys-in-your-database) of your payment gateway.
 3. When it is deployed, open your new address. It takes you to `/setup`, which asks for the setup code, the name of your store, your email and password, and then how customers reach you and how you sell. After that the dashboard opens, and `/setup` leads there from then on.
-4. Your store is already filled: a home page with slides, eight sample products in three collections, a footer, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do, and removes the sample products with one button.
+4. Your store is already filled: a home page with slides, eight sample products in three collections, a footer, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do, and removes the sample products and collections with one button. Samples carry a badge until you change them. The Products, Collections and Build pages each have a button that removes theirs.
 5. On **Payments**, choose a gateway, enter its keys and follow the webhook steps on the page.
 6. On **Settings > Notifications**, set up [email](#email), so that customers get order updates and can sign in.
 
@@ -196,8 +196,8 @@ In the Paytm dashboard, open the webhook settings under **Developer Settings** a
 This needs no gateway account and has no gateway fee, but nobody confirms the payment for you:
 
 1. Checkout shows a QR code with the amount and an order reference, and on phones, buttons that open a UPI app.
-2. The customer pays, then enters the 12-digit UTR number from their app. The items stay reserved.
-3. The payment appears on the **Orders** page under payments to check. **Look for the money in your bank or UPI app**, then approve it, which creates the order, or reject it with a note to the customer.
+2. The customer pays, then enters the 12-digit UTR number from their app. They can add a screenshot, which only staff can see and which is deleted after you approve, or 30 days after you reject. The items stay reserved.
+3. The payment appears on the **Orders** page, in the **Waiting for you** tab. **Look for the money in your bank or UPI app**, then approve it, which creates the order, or reject it with a note to the customer.
 
 A UTR number or a screenshot from the customer does not prove a payment. Refunds are made by hand, from your own UPI app.
 

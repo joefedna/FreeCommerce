@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ShoppingBasket, UserSearch } from 'lucide-react';
 import { ask } from '@/components/admin/ask';
 import { Panel } from '@/components/admin/panel';
 import { Check, Loading, Notice, SearchField, SelectField, TextArea, TextField, toPaise, toRupees } from '@/components/admin/ui';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { dateTime, money } from '@/lib/format';
 import { INDIAN_STATES } from '@/src/lib/india';
@@ -345,7 +347,11 @@ function CustomerForm({ onClose }: { onClose: () => void }) {
                 </button>
               </li>
             ))}
-            {!found.data.items.length && <li className="py-3 text-muted-foreground">Nobody found.</li>}
+            {!found.data.items.length && (
+              <li>
+                <EmptyState inside icon={UserSearch} title="Nobody found" text="Try their mobile number or email, or add them below." />
+              </li>
+            )}
           </ul>
         )}
         <Button variant="outline" onClick={start}>
@@ -496,7 +502,7 @@ function Saved({ onClose }: { onClose: () => void }) {
         </form>
       )}
       {carts.isLoading && <Loading />}
-      {carts.data && !carts.data.items.length && <p className="text-muted-foreground">Nothing is set aside. Other registers see the same list.</p>}
+      {carts.data && !carts.data.items.length && <EmptyState inside icon={ShoppingBasket} title="Nothing is set aside" text="Sales that you set aside wait here. Other registers see the same list." />}
       <ul className="divide-y">
         {carts.data?.items.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2 py-3">

@@ -2,15 +2,17 @@
 
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { Boxes, ChartColumn, ChevronRight, Package } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EmptyState } from '@/components/empty-state';
+import { Button } from '@/components/ui/button';
 import { api, type Analytics } from '@/lib/admin/api';
 import { Link } from '@/components/link';
 import { money } from '@/lib/format';
 import { StoreChecklist } from './checklist';
-import { Filter, Loading, More, Notice, PageHeader, Section } from './ui';
+import { Filter, Loading, More, Notice, OpenStore, PageButton, PageHeader, Section } from './ui';
 
 const whole = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -40,11 +42,11 @@ export function Dashboard() {
   const { checkouts, todo } = data;
   const tasks = [
     todo.payments_to_check && {
-      page: 'orders',
+      page: 'orders?show=waiting',
       text: `${todo.payments_to_check} UPI ${todo.payments_to_check === 1 ? 'payment' : 'payments'} to check`,
     },
     todo.orders_to_ship && {
-      page: 'orders',
+      page: 'orders?show=send',
       text: `${todo.orders_to_ship} ${todo.orders_to_ship === 1 ? 'order' : 'orders'} to ship`,
     },
     todo.cod_to_collect_cents && {
@@ -108,16 +110,29 @@ export function Dashboard() {
       </div>
 
       <Section title="Sales by day">
-        <SalesChart daily={data.daily} />
-        <p className="mt-3 text-xs text-muted-foreground">
-          Indian time. Refunds are taken off the day of the order, and canceled orders are left out.
-        </p>
+        {data.daily.some((d) => d.orders || d.sales_cents) ? (
+          <>
+            <SalesChart daily={data.daily} />
+            <p className="mt-3 text-xs text-muted-foreground">
+              Indian time. Refunds are taken off the day of the order, and canceled orders are left out.
+            </p>
+          </>
+        ) : (
+          <EmptyState inside icon={ChartColumn} title={`No sales in the last ${days} days`} text="Each day with an order shows here as a bar.">
+            {days < 90 && (
+              <Button type="button" variant="outline" onClick={() => setDays(90)}>
+                See the last 90 days
+              </Button>
+            )}
+            <OpenStore />
+          </EmptyState>
+        )}
       </Section>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Section title="Top products">
           {data.top_products.length === 0 ? (
-            <p className="text-muted-foreground">No sales in this period.</p>
+            <EmptyState inside icon={Package} title="No sales in this period" text="The products that sell the most are listed here." />
           ) : (
             <ul className="space-y-2">
               {data.top_products.map((p) => (
@@ -133,7 +148,7 @@ export function Dashboard() {
         </Section>
         <Section title="Low stock">
           {data.low_stock.length === 0 ? (
-            <p className="text-muted-foreground">Everything has more than 5 in stock.</p>
+            <EmptyState inside icon={Boxes} title="Nothing is running low" text="Items with 5 or fewer left are listed here."><PageButton to="inventory">Go to inventory</PageButton></EmptyState>
           ) : (
             <ul className="space-y-2">
               {data.low_stock.map((v) => (

@@ -531,7 +531,7 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
     return {
       title: PARTS[part] ?? '',
       up: null,
-      body: part === 'header' ? <HeaderFields {...props} /> : part === 'hero' ? <HeroFields {...props} onStyle={() => setChoosing({ style: 'hero' })} /> : <FooterFields {...props} />,
+      body: part === 'header' ? <HeaderFields {...props} /> : part === 'hero' ? <HeroFields {...props} onStyle={() => setChoosing({ style: 'hero' })} /> : <FooterFields {...props} spot={spot} />,
     };
   };
   const { title, up, body } = panel();

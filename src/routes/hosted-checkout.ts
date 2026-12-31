@@ -20,6 +20,7 @@ import { getSettings, type Settings } from '../lib/settings';
 import { codAvailable, needsAddress, shippingOptions, type Destination } from '../lib/shipping';
 import { whatsappSender } from '../lib/whatsapp';
 import { claimPayment, describeManualPayment } from '../lib/manual-payments';
+import { TOO_LARGE } from '../lib/screenshots';
 import { getActiveGateway, getConnectedGateway, isManual } from '../payments/config';
 import { GatewayError } from '../payments/types';
 
@@ -135,6 +136,8 @@ async function describeCheckout(c: Context<HonoEnv>, id: string) {
       manual: Boolean(active.gateway.manual),
     },
     upi,
+    /** Whether there is a place to keep a screenshot of a UPI payment. */
+    screenshots: Boolean(c.env.IMAGES),
     returned,
   };
 }
@@ -269,9 +272,15 @@ hostedCheckout.post('/:id/confirm', async (c) => {
 // The customer has paid by QR code, and tells the store the reference number of the payment.
 hostedCheckout.post('/:id/claim', async (c) => {
   const session = await getSession(getDb(c.var.db), c.req.param('id'));
-  const form = ClaimForm.safeParse(await c.req.json().catch(() => null));
+  // With a screenshot it is a form, and without one it can be JSON.
+  const isForm = c.req.header('Content-Type')?.startsWith('multipart/form-data');
+  if (isForm && Number(c.req.header('Content-Length') ?? 0) > 11 * 1024 * 1024) throw ApiError.invalidRequest(TOO_LARGE, { field: 'screenshot' });
+  const sent = isForm ? Object.fromEntries(await c.req.formData().catch(() => new FormData())) : await c.req.json().catch(() => null);
+  const form = ClaimForm.safeParse(sent);
   if (!form.success) throw ApiError.invalidRequest(form.error.issues[0].message, { field: 'utr' });
-  await claimPayment(c.var.db, c.executionCtx, session, form.data.attempt_id, form.data.utr);
+  const picture: unknown = isForm ? sent.screenshot : null;
+  const screenshot = picture instanceof File && picture.size ? picture : null;
+  await claimPayment(c.var.db, c.executionCtx, session, form.data.attempt_id, form.data.utr, screenshot, c.env.IMAGES);
   return c.json({ ok: true });
 });
 

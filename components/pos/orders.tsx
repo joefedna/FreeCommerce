@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ReceiptText } from 'lucide-react';
 import { METHODS } from '@/components/admin/orders';
 import { Panel } from '@/components/admin/panel';
-import { Check, Loading, Nothing, Notice, SearchField, SelectField, StatusBadge, TextField, toRupees } from '@/components/admin/ui';
+import { Check, Loading, NoMatch, Notice, SearchField, SelectField, StatusBadge, TextField, toRupees } from '@/components/admin/ui';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import type { Order } from '@/lib/admin/api';
 import { dateTime, money } from '@/lib/format';
@@ -16,7 +18,7 @@ import { RUPEES, rupees } from './dialogs';
 import { SendBill } from './pay';
 import { Row } from './sell';
 
-export function PosOrders() {
+export function PosOrders({ onSell }: { onSell: () => void }) {
   const { rights } = usePos();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -33,7 +35,21 @@ export function PosOrders() {
       <div className="mt-4">
         {orders.isLoading && <Loading />}
         {orders.error && <Notice tone="error">{orders.error instanceof TypeError ? 'Could not reach the store' : orders.error.message}</Notice>}
-        {orders.data && !orders.data.items.length && <Nothing>{q ? 'No order matches.' : `What you sell here shows up in this list.${rights.prices ? ' Search to find online orders too.' : ''}`}</Nothing>}
+        {orders.data &&
+          !orders.data.items.length &&
+          (q ? (
+            <NoMatch
+              what="orders"
+              onClear={() => {
+                setText('');
+                setQ('');
+              }}
+            />
+          ) : (
+            <EmptyState icon={ReceiptText} title="No sales yet" text={`What you sell here shows up in this list.${rights.prices ? ' Search to find online orders too.' : ''}`}>
+              <Button onClick={onSell}>Start selling</Button>
+            </EmptyState>
+          ))}
         <ul className="divide-y">
           {orders.data?.items.map((o) => (
             <li key={o.id}>

@@ -15,8 +15,8 @@ export class CheckoutError extends Error {
 export async function post<T>(id: string, action: string, body: unknown): Promise<T> {
   const res = await fetch(`/checkout/${id}/${action}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    // The browser names the type of a form itself.
+    ...(body instanceof FormData ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   }).catch(() => {
     throw new CheckoutError('The store cannot be reached. Check your connection and try again.');
   });

@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
+import { Tags } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
+import { Link } from '@/components/link';
 import { CollectionGrid } from '@/components/store/collection-grid';
 import { Heading, type PagePart } from '@/components/store/home-section';
 import { TemplatePage } from '@/components/store/template-page';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Button } from '@/components/ui/button';
 import { getStore } from '@/lib/store';
 
 export const metadata: Metadata = { title: 'Collections', alternates: { canonical: '/collections' } };
@@ -16,12 +19,11 @@ export default async function Collections() {
       {collections.length ? (
         <CollectionGrid collections={collections} heading="h2" />
       ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No collections yet</EmptyTitle>
-            <EmptyDescription>New collections will appear here.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState className="border-0" icon={Tags} title="No collections yet" text="New collections will appear here.">
+          <Button asChild variant="outline">
+            <Link href="/products">See all products</Link>
+          </Button>
+        </EmptyState>
       )}
     </>
   );

@@ -52,12 +52,12 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 export const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, ...(body !== undefined && { body: JSON.stringify(body) }) });
 
-async function download(path: string, name: string) {
-  const apiKey = getKey();
-  const res = await fetch(path, { headers: { Authorization: `Bearer ${apiKey}` } });
+async function fetchFile(path: string): Promise<Blob> {
+  const res = await fetch(path, { headers: { Authorization: `Bearer ${getKey()}` } });
   if (!res.ok) throw new ApiError('unknown', res.status, 'The download failed');
-  save(await res.blob(), name);
+  return res.blob();
 }
+const download = async (path: string, name: string) => save(await fetchFile(path), name);
 
 function save(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
@@ -223,7 +223,9 @@ export type SetupAnswers = Partial<{
   cod: boolean;
   returns_days: number | null;
 }>;
-export type Checklist = { setup: boolean; samples: number; own_products: number; payments: boolean; online_payments: boolean; email: boolean; hosted: boolean };
+/** The samples of a new store that nobody has changed yet */
+export type Samples = { products: string[]; collections: string[]; /** Their addresses */ pages: string[]; /** Whether the home page still opens with the sample banner */ home: boolean };
+export type Checklist = { setup: boolean; own_products: number; payments: boolean; online_payments: boolean; email: boolean; hosted: boolean };
 export type Staff = {
   id: string;
   email: string;
@@ -356,6 +358,8 @@ export type PaymentClaim = {
   note: string | null;
   items: Array<{ title: string; qty: number }>;
   claimed_at: string;
+  /** They sent a picture of the payment too. */
+  screenshot: boolean;
   used_by_order: string | null;
   shared: boolean;
 };
@@ -1015,9 +1019,9 @@ export const api = {
   setUp: (data: { setup_code?: string; store_name: string; name: string; email: string; password: string }) =>
     send<{ token: string }>('POST', '/v1/setup/owner', data),
   finishSetup: (answers: SetupAnswers) => send<{ ok: true }>('POST', '/v1/setup/finish', answers),
-  getChecklist: () => request<{ checklist: Checklist | null }>('/v1/checklist'),
+  getChecklist: () => request<{ checklist: Checklist | null; samples: Samples }>('/v1/checklist'),
   hideChecklist: () => send('DELETE', '/v1/checklist'),
-  removeSamples: () => send<{ deleted: number; archived: number }>('DELETE', '/v1/checklist/samples'),
+  removeSamples: (kind: keyof Samples) => send<{ deleted: number; archived: number }>('DELETE', `/v1/checklist/samples/${kind}`),
   recover: (data: { setup_code: string; email: string; password: string }) =>
     send<{ token: string }>('POST', '/v1/setup/recover', data),
   getApiKeys: () =>
@@ -1039,6 +1043,7 @@ export const api = {
 
   // Returns
   getPaymentClaims: () => request<{ items: PaymentClaim[] }>('/v1/manual-payments'),
+  getPaymentScreenshot: (id: string) => fetchFile(`/v1/manual-payments/${id}/screenshot`),
   approvePaymentClaim: (id: string) =>
     send<{ status: 'approved' | 'duplicate'; order: { id: string; number: string } }>('POST', `/v1/manual-payments/${id}/approve`),
   rejectPaymentClaim: (id: string, note: string) => send<{ ok: true }>('POST', `/v1/manual-payments/${id}/reject`, { note }),

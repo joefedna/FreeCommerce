@@ -153,11 +153,22 @@ describe('a store that was just set up', () => {
     const sku = by('Terracotta vase').variants[0].sku;
     await s.sql(`UPDATE inventory SET reserved = 1 WHERE sku = ?`, [sku]);
     await as('GET', '/v1/settings/design');
+    const left = async () => {
+      const { products, collections, pages } = (await as('GET', '/v1/checklist')).data.samples;
+      return [products.length, collections.length, pages.length];
+    };
 
-    expect((await as('GET', '/v1/checklist')).data.checklist).toMatchObject({ samples: 7, own_products: 1, payments: false, setup: false });
-    expect((await as('DELETE', '/v1/checklist/samples')).data).toEqual({ deleted: 6, archived: 1 });
-    const left = (await as('GET', '/v1/products?limit=50')).data.items;
-    expect(left.map((p: any) => [p.title, p.status]).sort()).toEqual([['My own lamp', 'active'], ['Terracotta vase', 'archived']]);
+    expect((await as('GET', '/v1/checklist')).data).toMatchObject({ samples: { home: true }, checklist: { own_products: 1, payments: false, setup: false } });
+    expect(await left()).toEqual([7, 2, 5]);
+    // The samples are still counted when the list is put away.
+    const [{ value }] = await s.sql(`SELECT value FROM config WHERE key = 'setup.checklist'`);
+    await as('DELETE', '/v1/checklist');
+    expect((await as('GET', '/v1/checklist')).data.checklist).toBeNull();
+    expect(await left()).toEqual([7, 2, 5]);
+    await s.sql(`INSERT INTO config (key, value) VALUES ('setup.checklist', ?)`, [value]);
+    expect((await as('DELETE', '/v1/checklist/samples/products')).data).toEqual({ deleted: 6, archived: 1 });
+    const kept = (await as('GET', '/v1/products?limit=50')).data.items;
+    expect(kept.map((p: any) => [p.title, p.status]).sort()).toEqual([['My own lamp', 'active'], ['Terracotta vase', 'archived']]);
     expect((await as('GET', '/v1/categories')).data.items.map((c: any) => c.slug)).toEqual(['lamps-and-candles']);
 
     const home = (await s.call('GET', '/')).data;
@@ -165,9 +176,51 @@ describe('a store that was just set up', () => {
     expect(home).not.toContain('For your table');
     const { storefront } = (await as('GET', '/v1/settings/design')).data;
     expect(storefront.home_sections.some((x: any) => x.type === 'collection')).toBe(false);
-    expect((await as('GET', '/v1/checklist')).data.checklist.samples).toBe(0);
+    expect((await as('GET', '/v1/checklist')).data.checklist.own_products).toBe(1);
+    expect(await left()).toEqual([0, 0, 5]);
     await as('DELETE', '/v1/checklist');
     expect((await as('GET', '/v1/checklist')).data.checklist).toBeNull();
+  });
+
+  it('tells samples of every kind from what the owner made of them, and removes each kind alone', async () => {
+    const as = await start();
+    const samples = async () => (await as('GET', '/v1/checklist')).data.samples;
+    const remove = async (kind: string) => (await as('DELETE', `/v1/checklist/samples/${kind}`)).data;
+    const groups = (await as('GET', '/v1/categories')).data.items;
+    const of = (slug: string) => groups.find((c: any) => c.slug === slug).id;
+    // A new name, and a product of their own: both collections are the owner's now.
+    expect((await as('PATCH', `/v1/categories/${of('home')}`, { name: 'For the house' })).status).toBe(200);
+    expect((await samples()).collections).toHaveLength(2);
+    // The answers of the setup change the pages, and they are samples still.
+    await as('POST', '/v1/setup/finish', { contact_phone: '98765 43210', delivery_cents: 6000 });
+    await as('PUT', '/v1/pages/terms', { title: 'Terms', body: 'My own terms' });
+    // So do settings that the pages do not follow.
+    const settings = (await as('GET', '/v1/settings')).data;
+    await as('PUT', '/v1/settings', { ...settings, store_name: 'Another name' });
+    expect((await samples()).pages.sort()).toEqual(['about-us', 'contact', 'privacy', 'shipping-and-returns']);
+
+    expect(await remove('collections')).toEqual({ deleted: 2, archived: 0 });
+    expect((await as('GET', '/v1/categories')).data.items.map((c: any) => c.name)).toEqual(['For the house']);
+    expect((await samples()).products).toHaveLength(8);
+    let home = (await s.call('GET', '/')).data;
+    expect(home).not.toContain('/collections/tableware');
+    expect(home).toContain('/pages/about-us');
+
+    expect(await remove('pages')).toEqual({ deleted: 4, archived: 0 });
+    expect((await as('GET', '/v1/pages')).data.items.map((p: any) => p.slug)).toEqual(['terms']);
+    home = (await s.call('GET', '/')).data;
+    expect(home).not.toContain('/pages/about-us');
+
+    const design = (await as('GET', '/v1/settings')).data;
+    const own = { type: 'questions', title: 'Ask us', items: [{ question: 'Do you gift wrap?', answer: 'Yes.' }] };
+    await as('PUT', '/v1/settings', { ...design, storefront: { ...design.storefront, home_sections: [...design.storefront.home_sections, own] } });
+    expect(await remove('home')).toEqual({ deleted: 1, archived: 0 });
+    const { storefront } = (await as('GET', '/v1/settings')).data;
+    expect(storefront).toMatchObject({ hero_title: '', hero_image_url: '', hero_slides: [], footer_text: '' });
+    expect(storefront.home_sections.map((x: any) => x.title)).toEqual(['Ask us']);
+    expect((await s.call('GET', '/')).data).not.toContain('/samples/hero');
+    expect(await samples()).toMatchObject({ collections: [], pages: [], home: false });
+    expect((await as('DELETE', '/v1/checklist/samples/orders')).status).toBe(400);
   });
 
   it('can start empty', async () => {

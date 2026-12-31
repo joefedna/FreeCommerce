@@ -161,6 +161,20 @@ describe('the pages', () => {
     expect(live).not.toContain('Not answered yet');
   });
 
+  it('end with the copyright notice of the owner, the standard one, or none', async () => {
+    const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
+    const last = async (copyright: string | null) => {
+      expect((await s.admin('PUT', '/v1/settings/design', { ...storefront, copyright })).status).toBe(200);
+      expect((await s.admin('POST', '/v1/settings/design/publish')).status).toBe(200);
+      return (await s.call('GET', '/')).data as string;
+    };
+    const year = new Date().getFullYear();
+    expect(await last('Since 1998, {year} <Asha>')).toContain(`Since 1998, ${year} &lt;Asha&gt;`);
+    expect(await last('')).not.toContain(`© ${year}`);
+    expect(await last(null)).toContain(`© ${year}`);
+    expect(storefront.copyright).toBeNull();
+  });
+
   it('get a new menu and logo at once, without the rest of a look that is not published', async () => {
     const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
     await s.admin('PUT', '/v1/settings/design', { ...storefront, hero_title: 'Still thinking' });

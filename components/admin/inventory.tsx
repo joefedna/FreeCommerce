@@ -1,16 +1,17 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageIcon, RefreshCw } from 'lucide-react';
+import { Boxes, History as HistoryIcon, ImageIcon, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, type InventoryItem, type StockChange } from '@/lib/admin/api';
 import { dateTime } from '@/lib/format';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { Filter, Loading, Nothing, Notice, PageHeader, SearchField, SelectField, TextField, Toolbar } from './ui';
+import { Filter, Loading, NoMatch, Notice, PageButton, PageHeader, SearchField, SelectField, TextField, Toolbar } from './ui';
 
 const REASONS = { restock: 'New stock', correction: 'Correction', damaged: 'Damaged', return: 'Return' };
 const LOW = 5;
@@ -30,6 +31,14 @@ const Available = ({ item }: { item: InventoryItem }) =>
   ) : (
     <span className="text-muted-foreground">Not counted</span>
   );
+
+/** What each filter says when nothing fits it. */
+const EMPTY: Record<string, [title: string, text: string]> = {
+  low: ['Nothing is running low', `Items with ${LOW} or fewer left are listed here.`],
+  out: ['Nothing is sold out', 'Items that have run out are listed here.'],
+  incoming: ['Nothing is on its way', 'What you order from a supplier is listed here until it arrives.'],
+  unavailable: ['Nothing is set aside', 'Items that you keep off sale, such as damaged ones, are listed here.'],
+};
 
 export function Inventory() {
   const queryClient = useQueryClient();
@@ -113,7 +122,32 @@ export function Inventory() {
       {!data ? (
         !error && <Loading />
       ) : found.length === 0 ? (
-        <Nothing>{items.length ? 'Nothing matches.' : 'No stock yet. It appears here when you add products.'}</Nothing>
+        !items.length ? (
+          <EmptyState icon={Boxes} title="No stock yet" text="Every product you add is listed here with how many you have.">
+            <PageButton to="products/new" variant="default">
+              Add product
+            </PageButton>
+          </EmptyState>
+        ) : words.length || !show ? (
+          <NoMatch
+            what="items"
+            onClear={() => {
+              setSearch('');
+              setShow('');
+            }}
+          />
+        ) : (
+          <EmptyState icon={Boxes} title={EMPTY[show][0]} text={EMPTY[show][1]}>
+            {show === 'incoming' && (
+              <PageButton to="purchase-orders" variant="default">
+                Order from suppliers
+              </PageButton>
+            )}
+            <Button type="button" variant="outline" onClick={() => setShow('')}>
+              See all stock
+            </Button>
+          </EmptyState>
+        )
       ) : (
         <>
           <DataTable
@@ -426,7 +460,7 @@ function History({ sku }: { sku: string }) {
       {!data ? (
         !error && <Loading />
       ) : data.items.length === 0 ? (
-        <p className="text-muted-foreground">Nothing has changed yet.</p>
+        <EmptyState inside icon={HistoryIcon} title="No changes yet" text="Sales, new stock and corrections are listed here." />
       ) : (
         <ul className="divide-y">
           {data.items.map((c) => (

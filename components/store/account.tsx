@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from '@/components/link';
 import { SubmitButton } from '@/components/submit-button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ShoppingBag } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -256,12 +258,11 @@ function Orders() {
 
       <h2 className="mb-2 text-lg font-semibold">Orders</h2>
       {orders.length === 0 && (
-        <p className="text-muted-foreground">
-          No orders yet.{' '}
-          <Link href="/products" className="text-foreground underline underline-offset-4">
-            Start shopping
-          </Link>
-        </p>
+        <EmptyState icon={ShoppingBag} title="No orders yet" text="Your orders, their bills and where they are will be listed here.">
+          <Button asChild>
+            <Link href="/products">Start shopping</Link>
+          </Button>
+        </EmptyState>
       )}
       <Accordion type="single" collapsible defaultValue={orders[0]?.number} className="border-y">
         {orders.map((order) => (

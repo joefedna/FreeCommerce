@@ -3,8 +3,9 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, Download, Monitor, Smartphone, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Bot, Download, Monitor, Palette, Smartphone, Sparkles, Trash2, Upload } from 'lucide-react';
 import { cn } from 'cn';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -115,7 +116,22 @@ export function Themes({ pages }: { pages: StorePage[] }) {
           <Views label="Kind of theme" value={shelf} onChange={(v) => narrow(() => setShelf(v))} options={{ '': `All ${all.length}`, ...(all.some((t) => t.own) && { own: 'Yours' }), ...KINDS }} />
         </div>
       </div>
-      {!found.length && <p className="rounded-xl border p-6 text-sm text-muted-foreground">No theme fits that. Try another word, or describe what you want to the assistant above.</p>}
+      {!found.length && (
+        <EmptyState icon={Palette} title="No themes match" text="Try another word, or describe what you want to the assistant above.">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              narrow(() => {
+                setSearch('');
+                setShelf('');
+              })
+            }
+          >
+            See all themes
+          </Button>
+        </EmptyState>
+      )}
       <ul className="grid gap-6 sm:grid-cols-2">
         {found.slice(0, most).map((theme) => (
           <ThemeCard

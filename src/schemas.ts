@@ -462,7 +462,11 @@ export const OrderListResponse = z.object({
 }).openapi('OrderList');
 
 export const OrderQuery = PaginationQuery.extend({
-  status: OrderStatus.optional().openapi({ param: { name: 'status', in: 'query' } }),
+  status: z
+    .string()
+    .refine((list) => list.split(',').every((s) => OrderStatus.safeParse(s).success), `Use ${OrderStatus.options.join(', ')}, or several with commas`)
+    .optional()
+    .openapi({ param: { name: 'status', in: 'query' }, example: 'paid,processing', description: `One or more of ${OrderStatus.options.join(', ')}, with commas between them` }),
   email: z.string().email().optional().openapi({ param: { name: 'email', in: 'query' } }),
   q: z.string().trim().max(100).optional().openapi({ param: { name: 'q', in: 'query' }, description: 'Order number, name, email or phone' }),
 });

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { History, ReceiptText } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { METHODS } from '@/components/admin/orders';
 import { Panel } from '@/components/admin/panel';
 import { Loading, Notice, Section, SelectField, TextField } from '@/components/admin/ui';
@@ -228,7 +230,8 @@ function Summary() {
       </div>
       {isLoading && <Loading />}
       {problemOf(error)}
-      {s && (
+      {s && !s.sales && !s.refunds_cents && !s.methods.length && <EmptyState inside icon={ReceiptText} title="No sales in this period" text="What all registers sell is added up here." />}
+      {s && (s.sales > 0 || s.refunds_cents !== 0 || s.methods.length > 0) && (
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Row label={s.sales === 1 ? '1 sale' : `${s.sales} sales`} value={money(s.total_cents)} strong />
@@ -265,7 +268,14 @@ function Past() {
   const [open, setOpen] = useState<Shift | null>(null);
   const shifts = useQuery({ queryKey: ['pos', 'shifts'], queryFn: pos.shifts, staleTime: 0 });
   const closed = shifts.data?.items.filter((s) => s.closed_at) ?? [];
-  if (!closed.length) return null;
+  if (!shifts.data) return null;
+  if (!closed.length) {
+    return (
+      <Section title="Past shifts">
+        <EmptyState inside icon={History} title="No past shifts" text="When someone closes a register, its count is listed here." />
+      </Section>
+    );
+  }
   return (
     <Section title="Past shifts">
       <ul className="-my-2 divide-y">

@@ -59,8 +59,9 @@ app.openapi(listOrders, async (c) => {
   const params: unknown[] = [];
 
   if (status) {
-    query += ` AND status = ?`;
-    params.push(status);
+    const wanted = [...new Set(status.split(','))];
+    query += ` AND status IN (${wanted.map(() => '?').join(', ')})`;
+    params.push(...wanted);
   }
 
   if (q) {

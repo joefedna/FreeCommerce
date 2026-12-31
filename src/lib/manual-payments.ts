@@ -5,6 +5,7 @@ import type { ManualPayment } from '../payments/types';
 import { ApiError, now, type DOStub } from '../types';
 import { completeAttempt, getSession, isWaiting, releaseSession, type Attempt, type CheckoutSession, type Totals } from './checkout';
 import { sendPaymentClaim } from './email';
+import { saveScreenshot } from './screenshots';
 
 // ============================================================
 // PAYMENTS THAT STAFF APPROVE
@@ -37,6 +38,8 @@ export async function describeManualPayment(db: Database, sessionId: string, ove
     status: isWaiting(attempt) ? ('waiting' as const) : attempt.rejected_at ? ('rejected' as const) : ('unpaid' as const),
     utr: attempt.utr,
     note: attempt.reject_note,
+    /** The customer sent a screenshot with it. */
+    screenshot: Boolean(attempt.screenshot),
     /** Too late to start paying, but not to report a payment. */
     over,
   };
@@ -47,19 +50,30 @@ export async function claimPayment(
   ctx: ExecutionContext,
   session: CheckoutSession,
   attemptId: string,
-  utr: string
+  utr: string,
+  screenshot: File | null,
+  bucket: R2Bucket | undefined
 ): Promise<void> {
   const db = getDb(stub);
   if (session.status === 'paid') throw ApiError.conflict('This order is already paid');
-  const { changes } = await db.run(
-    `UPDATE payment_attempts SET utr = ?, claimed_at = ?, rejected_at = NULL, reject_note = NULL
-     WHERE id = ? AND session_id = ? AND status = 'created' AND (claimed_at IS NULL OR rejected_at IS NOT NULL)
+  const open = `id = ? AND session_id = ? AND status = 'created' AND (claimed_at IS NULL OR rejected_at IS NOT NULL)
        AND gateway IN (SELECT value FROM json_each(?))
        AND NOT EXISTS (SELECT 1 FROM payment_attempts o WHERE o.session_id = ? AND o.status = 'created'
-         AND o.claimed_at IS NOT NULL AND o.rejected_at IS NULL)`,
-    [utr, now(), attemptId, session.id, manualIds(), session.id]
+         AND o.claimed_at IS NOT NULL AND o.rejected_at IS NULL)`;
+  const which = [attemptId, session.id, manualIds(), session.id];
+  const taken = () => ApiError.conflict('The store already has your payment details. Reload the page to see the latest.');
+  // Asked before too, so that nobody can fill the storage of a store.
+  const [before] = await db.query<Attempt>(`SELECT * FROM payment_attempts WHERE ${open}`, which);
+  if (!before) throw taken();
+  const saved = screenshot && (await saveScreenshot(bucket, screenshot));
+  const { changes } = await db.run(
+    `UPDATE payment_attempts SET utr = ?, claimed_at = ?, rejected_at = NULL, reject_note = NULL, screenshot = COALESCE(?, screenshot)
+     WHERE ${open}`,
+    [utr, now(), saved, ...which]
   );
-  if (!changes) throw ApiError.conflict('The store already has your payment details. Reload the page to see the latest.');
+  const unused = changes ? saved && before.screenshot : saved;
+  if (unused) ctx.waitUntil(bucket!.delete(unused));
+  if (!changes) throw taken();
   const [attempt] = await db.query<Attempt>(`SELECT * FROM payment_attempts WHERE id = ?`, [attemptId]);
   ctx.waitUntil(sendPaymentClaim(db, 'received', about(attempt)));
 }
@@ -99,6 +113,7 @@ export async function listClaims(db: Database) {
       status: a.rejected_at ? ('rejected' as const) : ('waiting' as const),
       items: (details.items as { title: string; qty: number }[]).map(({ title, qty }) => ({ title, qty })),
       claimed_at: a.claimed_at!,
+      screenshot: Boolean(a.screenshot),
       /** The order that this reference number already paid for. */
       used_by_order: a.order_number,
       /** Someone else entered the same reference number. */
@@ -112,6 +127,14 @@ async function getClaim(db: Database, id: string): Promise<Attempt> {
   if (!attempt || !isManual(attempt.gateway)) throw ApiError.notFound('Payment not found');
   if (attempt.status !== 'created') throw ApiError.conflict('This payment is already approved');
   return attempt;
+}
+
+/** The screenshot that a customer sent, for staff. */
+export async function claimScreenshot(db: Database, bucket: R2Bucket | undefined, id: string): Promise<R2ObjectBody> {
+  const { screenshot } = await getClaim(db, id);
+  const object = screenshot && (await bucket?.get(screenshot));
+  if (!object) throw ApiError.notFound('There is no screenshot of this payment');
+  return object;
 }
 
 /** Places the order. "duplicate" means that its checkout was paid in another way too, so this money has to go back. */

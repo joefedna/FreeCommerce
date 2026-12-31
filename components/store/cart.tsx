@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from '@/components/link';
 import { SubmitButton } from '@/components/submit-button';
+import { ShoppingBag } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -67,17 +68,11 @@ export function Cart({ notes }: { notes: string[] }) {
   if (!cart) return <Skeleton className="h-64 w-full rounded-xl" />;
   if (!cart.length) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Your cart is empty</EmptyTitle>
-          <EmptyDescription>Products you add will wait for you here.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button asChild size="lg">
-            <Link href="/products">Start shopping</Link>
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <EmptyState className="border-0" icon={ShoppingBag} title="Your cart is empty" text="Products you add will wait for you here.">
+        <Button asChild size="lg">
+          <Link href="/products">Start shopping</Link>
+        </Button>
+      </EmptyState>
     );
   }
 

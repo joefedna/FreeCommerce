@@ -4,8 +4,16 @@ import {
 } from 'lucide-react';
 import type { Role } from './api';
 import { MORE_PAGES } from './more-pages';
+import type { Plan } from './use-session';
 
-export type AdminPage = { path: string; label: string; icon: LucideIcon; roles: Role[] };
+export type AdminPage = {
+  path: string;
+  label: string;
+  /** Another label for a store with a limit on its orders */
+  limited?: string;
+  icon: LucideIcon;
+  roles: Role[];
+};
 export type MenuGroup = { title: string; pages: AdminPage[] };
 
 const sellers: Role[] = ['admin', 'manager', 'orders'];
@@ -55,5 +63,7 @@ export const MENU: MenuGroup[] = [
   },
   ...MORE_PAGES,
 ];
+
+export const labelOf = ({ label, limited }: AdminPage, plan: Plan | null) => (plan && limited) || label;
 
 export const pagesFor = (role: Role) => MENU.flatMap((g) => g.pages).filter((p) => p.roles.includes(role));

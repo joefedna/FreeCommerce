@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Camera, Minus, Plus, ShoppingCart, UserPlus, UserRound } from 'lucide-react';
+import { ArrowLeft, Camera, Minus, Package, Plus, SearchX, ShoppingCart, UserPlus, UserRound } from 'lucide-react';
 import { cn } from 'cn';
 import { ask } from '@/components/admin/ask';
-import { Nothing, SearchField } from '@/components/admin/ui';
+import { SearchField } from '@/components/admin/ui';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { money } from '@/lib/format';
 import type { PosProduct, Variant } from '@/lib/pos/api';
@@ -157,7 +158,11 @@ export function Sell() {
         </div>
 
         <ul className="min-h-0 flex-1 divide-y overflow-y-auto px-3">
-          {!cart.lines.length && <li className="px-4 py-12 text-center text-sm text-balance text-muted-foreground">Tap a product or scan a barcode to start.</li>}
+          {!cart.lines.length && (
+            <li>
+              <EmptyState inside icon={ShoppingCart} title="No items yet" text="Tap a product or scan a barcode to start." />
+            </li>
+          )}
           {cart.lines.map((line) => (
             <CartLine key={line.key} line={line} onEdit={() => setEditing(line)} onQty={(qty) => setQty(line, qty)} />
           ))}
@@ -358,7 +363,15 @@ function Catalogue({ className, onChoose, onScan, onCustom, onCamera, children }
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {!found.length ? (
-          <Nothing>{products.length ? 'No product matches. You can sell it as a custom item.' : 'Your store has no products yet. Add them in the dashboard, or sell custom items.'}</Nothing>
+          <EmptyState
+            icon={products.length ? SearchX : Package}
+            title={products.length ? 'No products match' : 'No products yet'}
+            text={products.length ? 'Try other words, or sell it as a custom item.' : 'Add products in the dashboard, or sell custom items.'}
+          >
+            <Button onClick={onCustom}>
+              <Plus /> Custom item
+            </Button>
+          </EmptyState>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
             {found.slice(0, limit).map((p) => (

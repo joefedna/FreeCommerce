@@ -2,11 +2,21 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Star } from 'lucide-react';
 import { api, type Review } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { date } from '@/lib/format';
 import { ask } from './ask';
-import { Loading, Nothing, Notice, PageHeader, Section, StatusBadge, Toolbar, Views } from './ui';
+import { Loading, Notice, OpenStore, PageHeader, Section, StatusBadge, Toolbar, Views } from './ui';
+
+/** What each tab says when it is empty. */
+const EMPTY: Record<Review['status'] | '', [title: string, text: string]> = {
+  pending: ['No reviews to check', 'New reviews wait here. They show in your store after you approve them.'],
+  approved: ['No approved reviews', 'Reviews that you approve show on the page of the product, and are listed here.'],
+  rejected: ['No rejected reviews', 'Reviews that you reject stay hidden from shoppers, and are listed here.'],
+  '': ['No reviews yet', 'Customers who bought a product can review it on its page.'],
+};
 
 export function Reviews() {
   const queryClient = useQueryClient();
@@ -31,7 +41,17 @@ export function Reviews() {
       </Toolbar>
       {failed && <Notice tone="error">{failed.message}</Notice>}
       {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Nothing>No reviews here. Customers who bought a product can review it, and a review shows in your store after you approve it.</Nothing>}
+      {data?.items.length === 0 && (
+        <EmptyState icon={Star} title={EMPTY[status][0]} text={EMPTY[status][1]}>
+          {status ? (
+            <Button type="button" variant="outline" onClick={() => setStatus('')}>
+              See all reviews
+            </Button>
+          ) : (
+            <OpenStore />
+          )}
+        </EmptyState>
+      )}
       <div className="space-y-3">
         {data?.items.map((r) => (
           <Section key={r.id}>

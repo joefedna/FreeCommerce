@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ChevronsUpDown, ExternalLink, LogOut, Moon, Store, Sun } from 'lucide-react';
+import { ChevronsUpDown, LogOut, Moon, Store, Sun } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from '@/components/link';
@@ -33,7 +33,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { api, ApiError } from '@/lib/admin/api';
-import { MENU, pagesFor } from '@/lib/admin/pages';
+import { MENU, labelOf, pagesFor } from '@/lib/admin/pages';
 import { clearKey, getKey, isDark, setKey, toggleTheme } from '@/lib/admin/session';
 import { SessionContext, type Session } from '@/lib/admin/use-session';
 import { Logo } from '@/components/logo';
@@ -97,9 +97,14 @@ function Gate({ children }: { children: ReactNode }) {
       clearKey();
       setSession(null);
     };
+    const again = () => open().catch(() => {});
     window.addEventListener('signed-out', leave);
-    return () => window.removeEventListener('signed-out', leave);
-  }, []);
+    window.addEventListener('plan-changed', again);
+    return () => {
+      window.removeEventListener('signed-out', leave);
+      window.removeEventListener('plan-changed', again);
+    };
+  }, [open]);
 
   const allowed = session ? pagesFor(session.role) : [];
   const page = path.split('/')[2];
@@ -144,7 +149,7 @@ function Gate({ children }: { children: ReactNode }) {
       <SidebarProvider>
         <Menu page={page} session={session} onSignOut={signOut} />
         <SidebarInset className="min-w-0">
-          <Bar page={page} inside={path.split('/').length > 3} />
+          <Bar page={page} plan={session.plan} inside={path.split('/').length > 3} />
           <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <OrdersLeft session={session} />
             {known ? children : <Loading />}
@@ -156,15 +161,16 @@ function Gate({ children }: { children: ReactNode }) {
 }
 
 /** The bar at the top of every page: where you are, and the buttons of the page, which PageHeader puts here. */
-function Bar({ page, inside }: { page: string; inside: boolean }) {
+function Bar({ page, plan, inside }: { page: string; plan: Session['plan']; inside: boolean }) {
   const group = MENU.find((g) => g.pages.some((p) => p.path === page));
   const entry = group?.pages.find((p) => p.path === page);
+  const label = entry && labelOf(entry, plan);
   return (
     <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 border-b bg-background px-3 py-2 sm:px-4 lg:px-6">
       <SidebarTrigger className="max-md:size-10" />
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 flex-1">
-        <BreadcrumbList id={BAR_CRUMBS} data-entry={entry?.label} className="flex-nowrap">
+        <BreadcrumbList id={BAR_CRUMBS} data-entry={label} className="flex-nowrap">
           {group && (
             <>
               <BreadcrumbItem className="max-sm:hidden">{group.title}</BreadcrumbItem>
@@ -175,10 +181,10 @@ function Bar({ page, inside }: { page: string; inside: boolean }) {
             <BreadcrumbItem className="shrink-0">
               {inside ? (
                 <BreadcrumbLink asChild>
-                  <Link href={`/admin/${entry.path}`}>{entry.label}</Link>
+                  <Link href={`/admin/${entry.path}`}>{label}</Link>
                 </BreadcrumbLink>
               ) : (
-                <BreadcrumbPage className="font-medium">{entry.label}</BreadcrumbPage>
+                <BreadcrumbPage className="font-medium">{label}</BreadcrumbPage>
               )}
             </BreadcrumbItem>
           )}
@@ -212,16 +218,20 @@ function Menu({ page, session, onSignOut }: { page: string; session: Session; on
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {pages.map(({ path, label, icon: Icon }) => (
-                      <SidebarMenuItem key={path}>
-                        <SidebarMenuButton asChild isActive={path === page} tooltip={label}>
-                          <Link href={`/admin/${path}`} aria-current={path === page ? 'page' : undefined} onClick={close}>
-                            <Icon />
-                            <span>{label}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
+                    {pages.map((entry) => {
+                      const { path, icon: Icon } = entry;
+                      const label = labelOf(entry, session.plan);
+                      return (
+                        <SidebarMenuItem key={path}>
+                          <SidebarMenuButton asChild isActive={path === page} tooltip={label}>
+                            <Link href={`/admin/${path}`} aria-current={path === page ? 'page' : undefined} onClick={close}>
+                              <Icon />
+                              <span>{label}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
@@ -241,14 +251,6 @@ function Menu({ page, session, onSignOut }: { page: string; session: Session; on
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Open your store">
-              <a href="/" target="_blank" rel="noopener">
-                <ExternalLink />
-                <span>Open your store</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

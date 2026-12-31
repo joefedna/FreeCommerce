@@ -2,10 +2,11 @@
 
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Package, Plus, X } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { Link } from '@/components/link';
 import { Picture } from '@/components/store/picture';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, type Category, type CollectionProduct, type Facets, type Rules } from '@/lib/admin/api';
@@ -351,7 +352,12 @@ function Members({ form, changed, set }: { form: Form; changed: boolean; set: (c
     <div className="space-y-3">
       {!automatic && <Pick chosen={products} onAdd={(product) => set({ products: [...products, product] })} />}
       {products.length === 0 ? (
-        <p className="text-muted-foreground">{automatic ? 'No product fits these rules yet.' : 'No products yet. Search to add the first one.'}</p>
+        <EmptyState
+          inside
+          icon={Package}
+          title={automatic ? 'No product fits yet' : 'No products yet'}
+          text={automatic ? 'Products that fit the rules are added by themselves.' : 'Search above to add the first one.'}
+        />
       ) : (
         <Sortable
           items={everything ? products : products.slice(0, SHOWN)}

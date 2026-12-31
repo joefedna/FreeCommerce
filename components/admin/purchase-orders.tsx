@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Plus, Truck, X } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, type PurchaseOrder, type PurchaseOrderRow } from '@/lib/admin/api';
@@ -11,7 +12,7 @@ import { date, money } from '@/lib/format';
 import { ask } from './ask';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { Loading, Nothing, Notice, PageHeader, SelectField, StatusBadge, TextArea, TextField } from './ui';
+import { Loading, Notice, PageButton, PageHeader, SelectField, StatusBadge, TextArea, TextField } from './ui';
 
 const state = (o: { status: string }, arrived: boolean) => (o.status === 'ordered' && arrived ? 'partly received' : o.status);
 
@@ -30,7 +31,12 @@ export function PurchaseOrders() {
       {!data ? (
         !error && <Loading />
       ) : data.items.length === 0 ? (
-        <Nothing>No supplier orders yet. What you order shows as on its way in your inventory, and is added to the stock when it arrives.</Nothing>
+        <EmptyState icon={Truck} title="No supplier orders yet" text="What you order shows as on its way in your inventory, and is added to the stock when it arrives.">
+          <Button type="button" onClick={() => setOpen('new')}>
+            <Plus /> New order
+          </Button>
+          <PageButton to="inventory">Go to inventory</PageButton>
+        </EmptyState>
       ) : (
         <DataTable<PurchaseOrderRow>
           rows={data.items}

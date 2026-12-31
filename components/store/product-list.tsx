@@ -1,24 +1,26 @@
+import { Package, SearchX } from 'lucide-react';
 import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { apiQuery, type Filters } from '@/lib/listing';
 import type { Category, ProductList as List } from '@/lib/shop-types';
 import { read } from '@/lib/store';
 import { ListControls, MoreProducts } from './list-controls';
 import { ProductGrid } from './product-card';
 
-/** `order` is how the products are sorted until a shopper chooses something else. */
-export async function ProductList({ filters, category, order = 'newest', perRow }: { filters: Filters; category?: string; order?: Category['sort']; perRow?: number }) {
+/** `inPage` is for a list that is one part of a page. `order` is how the products are sorted until a shopper chooses something else. */
+export async function ProductList({ filters, category, order = 'newest', perRow, inPage }: { filters: Filters; category?: string; order?: Category['sort']; perRow?: number; inPage?: boolean }) {
   const { items, total } = await read<List>(`/v1/products?${apiQuery(filters, category)}`);
   const narrowed = Object.values(filters).some(Boolean);
   if (!total && !narrowed) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>No products yet</EmptyTitle>
-          <EmptyDescription>New products will appear here.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState className="border-0" icon={Package} title="No products yet" text="New products will appear here.">
+        {!inPage && (
+          <Button asChild variant="outline">
+            <Link href="/">Go to the home page</Link>
+          </Button>
+        )}
+      </EmptyState>
     );
   }
   return (
@@ -30,17 +32,11 @@ export async function ProductList({ filters, category, order = 'newest', perRow 
           <MoreProducts key={apiQuery(filters, category)} filters={filters} category={category} shown={items.length} total={total} perRow={perRow} />
         </>
       ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>Nothing matches</EmptyTitle>
-            <EmptyDescription>Try other words, or remove a filter.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild variant="outline">
-              <Link href="/products">See all products</Link>
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <EmptyState className="border-0" icon={SearchX} title="Nothing matches" text="Try other words, or remove a filter.">
+          <Button asChild variant="outline">
+            <Link href="/products">See all products</Link>
+          </Button>
+        </EmptyState>
       )}
     </>
   );

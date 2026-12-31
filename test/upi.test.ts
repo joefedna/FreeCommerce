@@ -227,6 +227,58 @@ describe('upi qr code', () => {
     expect((await s.confirm(path)).data.status).toBe('unpaid');
   });
 
+  it('keeps a screenshot for staff only, until it is not needed', async () => {
+    const bucket = await s.mf.getR2Bucket('IMAGES');
+    const kept = async () => (await bucket.list({ prefix: 'screenshots/' })).objects.length;
+    const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
+    const { path } = await buy();
+    const { upi } = (await s.pay(path)).data;
+    const send = (bytes: number[], utr = '412345678931') => {
+      const [edge, line] = ['----shot', '\r\n'];
+      const field = (name: string, value: string) => `--${edge}${line}Content-Disposition: form-data; name="${name}"${line}${line}${value}${line}`;
+      const head = `${field('attempt_id', upi.attempt_id)}${field('utr', utr)}--${edge}${line}Content-Disposition: form-data; name="screenshot"; filename="a.png"${line}Content-Type: image/png${line}${line}`;
+      const body = Buffer.concat([Buffer.from(head), Buffer.from(bytes), Buffer.from(`${line}--${edge}--${line}`)]);
+      return s.mf.dispatchFetch(`${ORIGIN}${path}/claim`, { method: 'POST', headers: { 'Content-Type': `multipart/form-data; boundary=${edge}` }, body });
+    };
+
+    // A page that only says that it is an image.
+    const refused = await send([...Buffer.from('<html><script>')]);
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as any).error.details.field).toBe('screenshot');
+    expect((await send(PNG, '123')).status).toBe(400);
+    expect(await kept()).toBe(0);
+
+    expect((await send(PNG)).status).toBe(200);
+    expect(await kept()).toBe(1);
+    // Once the store has it, nobody can add more.
+    expect((await send(PNG)).status).toBe(409);
+    expect(await kept()).toBe(1);
+    expect((await s.session(path)).upi).toMatchObject({ status: 'waiting', screenshot: true });
+
+    const id = upi.attempt_id as string;
+    expect((await claims()).find((c) => c.id === id).screenshot).toBe(true);
+    const address = `/v1/manual-payments/${id}/screenshot`;
+    expect((await s.call('GET', address)).status).toBe(401);
+    expect((await s.shop('GET', address)).status).toBe(403);
+    const [{ key }] = (await bucket.list({ prefix: 'screenshots/' })).objects;
+    expect((await s.call('GET', `/v1/images/${encodeURIComponent(key)}`)).status).toBe(400);
+    const image = await s.mf.dispatchFetch(ORIGIN + address, { headers: { Authorization: 'Bearer sk_test' } });
+    expect(image.headers.get('content-type')).toBe('image/png');
+    expect([...new Uint8Array(await image.arrayBuffer())]).toEqual(PNG);
+
+    // Another one takes the place of the first.
+    await decide(id, 'reject');
+    await s.cron();
+    expect(await kept()).toBe(1);
+    expect((await send([...PNG, 4])).status).toBe(200);
+    await expect.poll(kept).toBe(1);
+
+    await decide(id, 'approve');
+    await s.cron();
+    await expect.poll(kept).toBe(0);
+    expect((await s.admin('GET', address)).status).toBe(409);
+  });
+
   it('places the order only after staff approve', async () => {
     const { path, sku, upi, id } = await claimed('412345678901');
     expect(await s.orders()).not.toContainEqual(expect.objectContaining({ payment: expect.objectContaining({ payment_id: '412345678901' }) }));
@@ -253,6 +305,12 @@ describe('upi qr code', () => {
     });
     expect(await s.stock(sku)).toEqual({ on_hand: 4, reserved: 0 });
     expect(await claims()).toEqual([]);
+
+    const listed = async (status: string) => (await s.admin('GET', `/v1/orders?limit=100&status=${status}`)).data.items as any[];
+    expect((await listed('paid')).map((o) => o.id)).toContain(order.id);
+    expect((await listed('processing,paid')).map((o) => o.id)).toContain(order.id);
+    expect((await listed('shipped,delivered')).map((o) => o.id)).not.toContain(order.id);
+    expect((await s.admin('GET', '/v1/orders?status=paid,lost')).status).toBe(400);
     expect((await decide(id, 'approve')).status).toBe(409);
     expect((await decide(id, 'reject')).status).toBe(409);
     expect((await s.orders()).filter((o) => o.payment?.payment_id === '412345678901')).toHaveLength(1);

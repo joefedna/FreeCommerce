@@ -10,12 +10,13 @@
 - Runs on Railway or your own server too, from a `Dockerfile`, on Cloudflare's open-source runtime. See the README for what is experimental about it
 - Deploy to Cloudflare button. The storefront and dashboard now run from the same Worker as the API, at `/` and `/admin`
 - New stores are set up in the browser at `/setup`: your account, your store, how you sell, and email. On Cloudflare this needs the `SETUP_CODE` secret, which also recovers a lost password. On Railway and your own server no code is needed during the first hour
-- New stores start filled: a home page with slides, eight sample products in three collections, a footer with contact details, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do and removes the samples with one button. Stores that already run stay as they are
+- New stores start filled: a home page with slides, eight sample products in three collections, a footer with contact details, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do. Samples carry a badge on the Products, Collections and Build pages until you change them, and one button on each page removes the ones that are left. Stores that already run stay as they are
 - Staff accounts with six roles, two of them only for the point of sale, a list of recent changes, and API keys that can be made and deleted
 - Email through Cloudflare, connected when you deploy. Or for free through your own Gmail, without a domain. Or through Resend, Brevo, ZeptoMail, Amazon SES, SendGrid, Mailgun, Postmark or MailerSend. Stores that use Resend keep working
 - Stores without email can send customers a sign-in link and order updates on WhatsApp by hand
 - PhonePe and Paytm payment gateways
-- UPI QR code payments without a gateway, which staff approve on the Orders page
+- UPI QR code payments without a gateway, which staff approve on the Orders page. Customers can add a screenshot of the payment
+- The Orders page has tabs: waiting for you, to send, unpaid, shipped, delivered, canceled or refunded, and all. The API's list of orders takes several statuses at once, such as `status=paid,processing`
 - Shipping rates by state, PIN code and weight, and courier booking through Shiprocket
 - Send parcels yourself: choose the courier on the order and enter the tracking number, and the customer gets a link to follow it
 - Automatic offers, buy X get Y, discounts per collection, and gift cards
@@ -30,11 +31,14 @@
 - A logo as SVG or PNG, with its size on computers and phones
 - The address of the store is found by itself, and no longer entered by hand
 - An editor where you change your store on the page itself: type where the text stands, drag sections and blocks, build free-form sections with one to four columns, and give each element its own look on computers and phones. With undo, and a draft that shoppers do not see until you publish it. It replaces the Appearance page. New stores start with a clean, light page; stores that already run keep their look
+- Your store is at the top of the dashboard's menu. It opens in a new tab
+- The copyright notice at the bottom of every page can be changed or hidden, in the footer part of the editor
 - Pages that are only text, such as policies, are written in Markdown with a toolbar and a preview, or by the assistant from what the store knows about itself. It marks what you still have to fill in. Pages from before keep their text
 - Pages other than the home page can be designed in the same way, from a blank page or a ready About or landing page
 - Size and colour options, digital downloads, and products that keep selling when out of stock
 - A point of sale at `/pos`: scan or tap products, custom items, discounts, cash, UPI, card and split payments, printed bills, returns and exchanges, cash drawers, PINs, a screen for the customer, and selling without network
 - Orders by phone, and payment links
+- Every empty list says what belongs in it, with buttons for what to do next
 - Cash on delivery is now turned on under Payments
 - Returns, several stock locations, credit notes and GSTR-1 files
 - Order updates by WhatsApp

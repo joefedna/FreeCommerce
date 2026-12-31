@@ -1,16 +1,17 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Send, Webhook as WebhookIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/admin/api';
 import { dateTime } from '@/lib/format';
 import { ask } from './ask';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { Check, CopyField, Loading, Nothing, Notice, PageHeader, StatusBadge, TextField } from './ui';
+import { Check, CopyField, Loading, Notice, PageHeader, StatusBadge, TextField } from './ui';
 
 const EVENTS = [
   { value: 'order.created', label: 'New order', hint: 'When an order is placed.' },
@@ -41,7 +42,11 @@ export function Webhooks() {
       {!data ? (
         !error && <Loading />
       ) : data.items.length === 0 ? (
-        <Nothing>No webhooks yet. A webhook tells your own software when something happens in the store. Payment gateways do not need one.</Nothing>
+        <EmptyState icon={WebhookIcon} title="No webhooks yet" text="A webhook tells your own software when something happens in the store. Payment gateways do not need one.">
+          <Button type="button" onClick={() => setAdding(true)}>
+            <Plus /> Add webhook
+          </Button>
+        </EmptyState>
       ) : (
         <DataTable
           rows={data.items}
@@ -151,7 +156,7 @@ function Details({ id, onSecret, onClose }: { id: string; onSecret: (secret: str
       <section>
         <h3 className="mb-2 font-semibold">Recent deliveries</h3>
         {webhook.recent_deliveries.length === 0 ? (
-          <p className="text-muted-foreground">Nothing sent yet.</p>
+          <EmptyState inside className="border" icon={Send} title="Nothing sent yet" text="Deliveries are listed here when one of these events happens." />
         ) : (
           <ul className="divide-y rounded-lg border">
             {webhook.recent_deliveries.map((d) => (

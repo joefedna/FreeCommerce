@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Gift, Plus } from 'lucide-react';
 import { api, type GiftCard } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { date, money } from '@/lib/format';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { CopyField, Loading, Nothing, Notice, PageHeader, SearchField, StatusBadge, TextField, toPaise, Toolbar } from './ui';
+import { CopyField, Loading, NoMatch, Notice, PageButton, PageHeader, SearchField, StatusBadge, TextField, Toolbar, toPaise } from './ui';
 
 const state = (g: GiftCard) =>
   g.status === 'disabled' ? 'disabled' : g.expires_at && g.expires_at < new Date().toISOString() ? 'expired' : g.balance_cents === 0 ? 'used up' : 'active';
@@ -38,7 +39,17 @@ export function GiftCards() {
       </Toolbar>
       {error && <Notice tone="error">{error.message}</Notice>}
       {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Nothing>{q ? 'No gift cards match.' : 'No gift cards yet. To sell them, add a product and choose Gift card as its type.'}</Nothing>}
+      {data?.items.length === 0 &&
+        (q.trim() ? (
+          <NoMatch what="gift cards" onClear={() => setQ('')} />
+        ) : (
+          <EmptyState icon={Gift} title="No gift cards yet" text="Issue one to a customer yourself. To sell them, add a product and choose Gift card as its type.">
+            <Button type="button" onClick={() => setOpen('new')}>
+              <Plus /> Issue gift card
+            </Button>
+            <PageButton to="products/new">Add product</PageButton>
+          </EmptyState>
+        ))}
       {!!data?.items.length && (
         <DataTable
           rows={data.items}

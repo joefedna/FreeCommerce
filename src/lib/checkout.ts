@@ -62,6 +62,8 @@ export type Attempt = {
   /** The reference number a customer entered for a payment that staff check. */
   utr: string | null;
   claimed_at: string | null;
+  /** Where the customer's screenshot of that payment is stored. */
+  screenshot: string | null;
   rejected_at: string | null;
   reject_note: string | null;
 };

@@ -6,7 +6,7 @@ import { Link } from '@/components/link';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/admin/api';
 import { useSession } from '@/lib/admin/use-session';
-import { ask } from './ask';
+import { RemoveSamples } from './remove-samples';
 import { Notice, Section } from './ui';
 
 /** What is left to do before a new store can open. The owner puts it away. */
@@ -15,7 +15,6 @@ export function StoreChecklist() {
   const client = useQueryClient();
   const { data } = useQuery({ queryKey: ['checklist'], queryFn: api.getChecklist, enabled: role === 'admin' });
   const hide = useMutation({ mutationFn: api.hideChecklist, onSuccess: () => client.invalidateQueries({ queryKey: ['checklist'] }) });
-  const remove = useMutation({ mutationFn: api.removeSamples, onSuccess: () => client.invalidateQueries() });
   const list = data?.checklist;
   if (!list) return null;
 
@@ -66,29 +65,13 @@ export function StoreChecklist() {
           </Link>
         </li>
       </ul>
-      {list.samples > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 p-4">
-          <p className="min-w-0 flex-1 basis-60">
-            {list.samples === 1 ? 'One sample product is' : `${list.samples} sample products are`} in your store, and customers can order {list.samples === 1 ? 'it' : 'them'}. Remove {list.samples === 1 ? 'it' : 'them'} before you open.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={remove.isPending}
-            onClick={async () => {
-              const sure = await ask({
-                title: 'Remove the sample products?',
-                text: 'Products that you changed stay. Your home page and other pages stay too.',
-                action: 'Remove',
-              });
-              if (sure) remove.mutate();
-            }}
-          >
-            {remove.isPending ? 'Removing' : 'Remove sample products'}
-          </Button>
-        </div>
+      {/* The collections go with the products. */}
+      {data.samples.products.length > 0 ? (
+        <RemoveSamples kind="products" count={data.samples.products.length} className="mt-4" />
+      ) : (
+        <RemoveSamples kind="collections" count={data.samples.collections.length} className="mt-4" />
       )}
-      {(remove.error || hide.error) && <Notice tone="error">{(remove.error ?? hide.error)!.message}</Notice>}
+      {hide.error && <Notice tone="error">{hide.error.message}</Notice>}
     </Section>
   );
 }

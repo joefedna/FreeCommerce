@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlignCenter, AlignLeft, AlignRight, ChevronDown, ChevronRight, LayoutTemplate, Monitor, Plus, Smartphone } from 'lucide-react';
 import { Icon } from '@/components/store/icon';
@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { api, type Block, type Category, type HomeSection, type Look, type StorePage, type Storefront, type Style } from '@/lib/admin/api';
 import { MOST_BLOCKS, emptyItem, hasLayouts, withColumns } from '@/lib/admin/design';
+import type { Spot } from '@/lib/preview';
 import { LAYOUT_NAMES, ROWS, layoutsOf, rowName } from '@/lib/elements';
 import { collectionPath } from '@/lib/listing';
 import { FONTS } from '@/lib/theme';
@@ -16,6 +17,7 @@ import { ICONS, type Font, type IconName } from '@/src/lib/layouts';
 import { contrast } from '@/src/lib/text';
 import { categoryTree } from '../collections';
 import { Sortable, moved } from '../sortable';
+import { FooterCredit } from './footer-credit';
 import { LinkField } from './link-field';
 import { FooterMenus, TopMenu } from './menus';
 import { Check, CheckList, CopyField, Field, ImagePicker, SearchField, SelectField, TextArea, TextField } from '../ui';
@@ -226,7 +228,11 @@ export function HeroFields({ design, change, collections, onStyle }: Props & { o
   );
 }
 
-export function FooterFields({ design, change, collections }: Props) {
+export function FooterFields({ design, change, collections, spot }: Props & { /** What was pressed on the page */ spot: Spot | null }) {
+  const last = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (spot?.el === 'copyright' || spot?.el === 'credit') last.current?.scrollIntoView({ block: 'center' });
+  }, [spot]);
   return (
     <Stack>
       <Pick
@@ -244,6 +250,21 @@ export function FooterFields({ design, change, collections }: Props) {
       <div className="border-t pt-4">
         <h3 className="mb-3 font-medium">Menus</h3>
         <FooterMenus design={design} change={change} collections={collections} />
+      </div>
+      <div ref={last} className="space-y-4 border-t pt-4">
+        <h3 className="font-medium">Last line</h3>
+        <Check label="Show a copyright notice" checked={design.copyright !== ''} onChange={(on) => change({ copyright: on ? null : '' })} />
+        {design.copyright !== '' && (
+          <TextField
+            label="Copyright notice"
+            maxLength={120}
+            placeholder="© {year} and the name of your store"
+            hint="{year} becomes the current year. Leave it empty for the standard notice."
+            value={design.copyright ?? ''}
+            onChange={(e) => change({ copyright: e.target.value.trim() ? e.target.value : null })}
+          />
+        )}
+        <FooterCredit spot={spot} />
       </div>
     </Stack>
   );

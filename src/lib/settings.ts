@@ -118,6 +118,7 @@ export const Storefront = z.object({
     .default([{ type: 'products', title: '' }])
     .openapi({ description: 'What the home page shows under the banner, from top to bottom' }),
   footer_text: z.string().trim().max(300).default(''),
+  copyright: z.string().trim().max(120).nullable().default(null).openapi({ description: 'The copyright notice at the very bottom. `{year}` becomes the current year. `null` shows the year and the name of the store, and an empty text shows none' }),
   instagram: z.string().trim().regex(/^[\w.]{0,30}$/, 'Enter the username only').default(''),
   whatsapp: z.string().trim().regex(/^(\d{10,15})?$/, 'Digits only, with the country code').default(''),
   contact_email: z.string().trim().email().max(200).or(z.literal('')).default('').openapi({ description: 'Shown at the bottom of every page' }),
@@ -213,6 +214,8 @@ const NEW_STOREFRONT: z.input<typeof Storefront> = {
     { type: 'questions', title: 'Questions', items: [{}] },
   ],
 };
+
+export const newLook = (): Storefront => Storefront.parse(NEW_STOREFRONT);
 
 export async function getSettings(db: Database, defaultName = 'My Store'): Promise<Settings> {
   const saved = await readConfig(db, KEY);

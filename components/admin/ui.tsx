@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentProps, type ReactNode, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, Check as CheckIcon, CheckCircle, Copy, Search, Upload, X } from 'lucide-react';
+import { AlertCircle, Check as CheckIcon, CheckCircle, Copy, ExternalLink, Search, SearchX, Upload, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -16,7 +16,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { api } from '@/lib/admin/api';
+import { pagesFor } from '@/lib/admin/pages';
+import { useSession } from '@/lib/admin/use-session';
 
 /** Where the bar at the top of the dashboard takes the name of a page inside a menu entry, and the buttons of the page. */
 export const BAR_CRUMBS = 'admin-bar-crumbs';
@@ -95,8 +99,33 @@ export const Loading = () => (
   </div>
 );
 
-export const Nothing = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-balance text-muted-foreground">{children}</p>
+/** A search or a filter that leaves nothing. */
+export const NoMatch = ({ what, onClear, children }: { /** Such as "orders" */ what: string; onClear: () => void; children?: ReactNode }) => (
+  <EmptyState icon={SearchX} title={`No ${what} match`} text="Try other words, or clear the search and filters.">
+    <Button type="button" variant="outline" onClick={onClear}>
+      Clear
+    </Button>
+    {children}
+  </EmptyState>
+);
+
+/** A button to another page of the dashboard, for those who may open that page. */
+export function PageButton({ to, variant = 'outline', children }: { /** Such as "orders?show=send" */ to: string; variant?: 'default' | 'outline'; children: ReactNode }) {
+  const { role } = useSession();
+  if (!pagesFor(role).some((p) => p.path === to.split(/[/?]/)[0])) return null;
+  return (
+    <Button asChild variant={variant}>
+      <Link href={`/admin/${to}`}>{children}</Link>
+    </Button>
+  );
+}
+
+export const OpenStore = () => (
+  <Button asChild variant="outline">
+    <a href="/" target="_blank" rel="noopener">
+      <ExternalLink /> Open store
+    </a>
+  </Button>
 );
 
 export function Notice({ tone, children }: { tone: 'error' | 'success'; children: ReactNode }) {
@@ -184,9 +213,18 @@ export function Views<T extends string>({ label, value, onChange, options }: {
   onChange: (value: T) => void;
   options: Record<string, string>;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  // On a phone the chosen tab can be past the edge.
+  useEffect(() => {
+    const row = list.current;
+    const tab = row?.querySelector<HTMLElement>('[role=tab][aria-selected=true]');
+    if (!row || !tab) return;
+    const [r, t] = [row.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (t.left < r.left || t.right > r.right) row.scrollLeft += t.left - r.left - (r.width - t.width) / 2;
+  }, [value, Object.values(options).join()]);
   return (
     <Tabs value={value || ALL} onValueChange={(v) => onChange((v === ALL ? '' : v) as T)} className="w-full min-w-0">
-      <TabsList aria-label={label} className={TAB_LIST}>
+      <TabsList ref={list} aria-label={label} className={TAB_LIST}>
         {Object.entries(options).map(([key, name]) => (
           <TabsTrigger key={key} value={key || ALL}>
             {name}

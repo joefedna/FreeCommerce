@@ -297,7 +297,7 @@ function Till({ session, onLock, onSignOut }: { session: Pos['session']; onLock:
           {view !== 'sell' && (
             <div className="relative h-full overflow-y-auto">
               <div className="mx-auto max-w-4xl px-4 py-5">
-                {view === 'orders' && <PosOrders />}
+                {view === 'orders' && <PosOrders onSell={() => setView('sell')} />}
                 {view === 'register' && <RegisterView />}
                 {view === 'settings' && <PosSettingsView />}
               </div>

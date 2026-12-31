@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { getDb } from '../db';
-import { approveClaim, listClaims, rejectClaim } from '../lib/manual-payments';
+import { approveClaim, claimScreenshot, listClaims, rejectClaim } from '../lib/manual-payments';
 import { createRouter, jsonBody, jsonOk, pathParam, secured } from '../lib/router';
 import { adminOnly, authMiddleware } from '../middleware/auth';
 
@@ -19,6 +19,30 @@ app.openapi(
     responses: jsonOk('Payments'),
   }),
   async (c) => c.json({ items: await listClaims(getDb(c.var.db)) }, 200)
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/{id}/screenshot',
+    tags: ['Payments'],
+    summary: 'Get the screenshot that a customer sent with a UPI payment',
+    description: 'A picture is easy to fake, so it does not prove a payment. It is deleted soon after the payment is approved, or 30 days after it is rejected.',
+    security: secured,
+    request: { params: pathParam('id') },
+    responses: { 200: { description: 'The image' } },
+  }),
+  async (c) => {
+    const object = await claimScreenshot(getDb(c.var.db), c.env.IMAGES, c.req.valid('param').id);
+    return new Response(object.body, {
+      headers: {
+        'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+      },
+    });
+  }
 );
 
 app.openapi(

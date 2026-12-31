@@ -39,6 +39,7 @@ import { site } from './routes/site';
 import { staff } from './routes/staff';
 import { pollShipments } from './lib/shipments';
 import { sendCartReminders, sweepPayments } from './lib/checkout';
+import { sweepScreenshots } from './lib/screenshots';
 import { rateLimitMiddleware } from './middleware/rate-limit';
 import { ApiError, type Env, type DOStub } from './types';
 import { storeOf } from './lib/store-of';
@@ -153,6 +154,7 @@ export default {
     if (sealed) console.log(`Cron: encrypted ${sealed} saved keys`);
     await stub.publishDue();
     await sweepPayments(stub, ctx);
+    await sweepScreenshots(stub, env.IMAGES);
     await sendCartReminders(stub);
     await pollShipments(stub, ctx);
   },

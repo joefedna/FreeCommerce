@@ -1,28 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { TriangleAlert } from 'lucide-react';
+import { BadgeCheck, TriangleAlert } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { api, type PaymentClaim } from '@/lib/admin/api';
 import { dateTime, money } from '@/lib/format';
 import { ask, tell } from './ask';
-import { CopyButton, More, Notice, Section, TextArea } from './ui';
+import { Panel } from './panel';
+import { CopyButton, Loading, More, Notice, PageButton, Section, TextArea } from './ui';
 
-/** Payments by QR code that customers say they made. Shows nothing in stores that have none. */
-export function PaymentsToCheck({ onApproved }: { onApproved: (orderId: string) => void }) {
-  const { data, error } = useQuery({
-    queryKey: ['payment-claims'],
-    queryFn: () => api.getPaymentClaims(),
-    refetchInterval: 30_000,
-  });
+/** Payments by QR code that customers say they made. */
+export const useClaims = () => useQuery({ queryKey: ['payment-claims'], queryFn: () => api.getPaymentClaims(), refetchInterval: 30_000 });
+
+export function PaymentsToCheck({ onApproved, onSeeAll }: { onApproved: (orderId: string) => void; onSeeAll: () => void }) {
+  const { data, error } = useClaims();
   if (error) return <Notice tone="error">{error.message}</Notice>;
-  const waiting = data?.items.filter((p) => p.status === 'waiting') ?? [];
-  const rejected = data?.items.filter((p) => p.status === 'rejected') ?? [];
-  if (!waiting.length && !rejected.length) return null;
+  if (!data) return <Loading />;
+  const waiting = data.items.filter((p) => p.status === 'waiting');
+  const rejected = data.items.filter((p) => p.status === 'rejected');
 
   return (
-    <div className="mb-6 space-y-3">
+    <div className="space-y-3">
+      {waiting.length === 0 && (
+        <EmptyState icon={BadgeCheck} title="No payments to check" text="When a customer pays with your UPI QR code, you check the payment here, and approving it places the order. Other orders are placed without you.">
+          <Button type="button" variant="outline" onClick={onSeeAll}>
+            See all orders
+          </Button>
+          <PageButton to="payments">Payment settings</PageButton>
+        </EmptyState>
+      )}
       {waiting.length > 0 && (
         <Section
           title={`UPI payments to check (${waiting.length})`}
@@ -46,6 +54,32 @@ export function PaymentsToCheck({ onApproved }: { onApproved: (orderId: string) 
           </Section>
         </More>
       )}
+    </div>
+  );
+}
+
+/** What the customer sent. Only staff can open it, so it cannot be a plain image address. */
+function Screenshot({ id, name, sent }: { id: string; name: string; /** When. A customer can send another one after a rejection. */ sent: string }) {
+  const [open, setOpen] = useState(false);
+  const { data, error } = useQuery({ queryKey: ['payment-screenshot', id, sent], queryFn: () => api.getPaymentScreenshot(id), staleTime: Infinity, retry: 1 });
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!data) return;
+    const made = URL.createObjectURL(data);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [data]);
+  if (error) return <Notice tone="error">The screenshot could not be loaded.</Notice>;
+  return (
+    <div className="mt-3">
+      <Button type="button" variant="outline" className="h-auto py-2 pl-2" disabled={!url} onClick={() => setOpen(true)}>
+        {url ? <img src={url} alt="" className="size-10 rounded border object-cover object-top" /> : <span className="size-10 rounded bg-muted" />}
+        View screenshot
+      </Button>
+      <Panel open={open} onClose={() => setOpen(false)} title={`Screenshot from ${name}`}>
+        <p className="mb-4 text-muted-foreground">A picture is easy to fake. Approve only when you see the money in your account.</p>
+        <img src={url} alt={`Payment screenshot from ${name}`} className="mx-auto max-w-full rounded-lg border" />
+      </Panel>
     </div>
   );
 }
@@ -100,6 +134,7 @@ function Claim({ claim, onApproved }: { claim: PaymentClaim; onApproved: (orderI
           <dd className="text-xs break-all text-muted-foreground">Paid to {claim.upi_id}</dd>
         </div>
       </dl>
+      {claim.screenshot && <Screenshot id={claim.id} name={claim.name} sent={claim.claimed_at} />}
       {(claim.used_by_order || claim.shared) && (
         <p className="mt-3 flex items-start gap-2 text-destructive">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />

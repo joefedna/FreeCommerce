@@ -1,6 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileDown } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/admin/api';
@@ -26,7 +28,7 @@ export function ProductFiles({ productId }: { productId: string }) {
   return (
     <section>
       <h3 className="font-semibold mb-2">Files customers download</h3>
-      {data?.items.length === 0 && <p className="text-muted-foreground">Add at least one before you sell this. Up to 100 MB each.</p>}
+      {data?.items.length === 0 && <EmptyState inside className="mb-3 border" icon={FileDown} title="No files yet" text="Add at least one before you sell this. Up to 100 MB each." />}
       <ul className="space-y-1 mb-2">
         {data?.items.map((f) => (
           <li key={f.id} className="flex items-center justify-between gap-3">

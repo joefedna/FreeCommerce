@@ -1,15 +1,17 @@
 'use client';
 
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardList, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { api, type Customer } from '@/lib/admin/api';
 import { date, money } from '@/lib/format';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { CopyField, Loading, Nothing, Notice, PageHeader, SearchField, Section, StatusBadge, TextField, Toolbar } from './ui';
+import { CopyField, Loading, NoMatch, Notice, OpenStore, PageButton, PageHeader, SearchField, Section, StatusBadge, TextField, Toolbar } from './ui';
 
 export function Customers() {
   const [text, setText] = useState('');
@@ -45,7 +47,20 @@ export function Customers() {
         <Loading />
       ) : customers.length === 0 ? (
         !list.error && (
-          <Nothing>{search ? 'No customers match.' : 'No customers yet. They are added when they place an order.'}</Nothing>
+          search ? (
+            <NoMatch
+              what="customers"
+              onClear={() => {
+                setText('');
+                setSearch('');
+              }}
+            />
+          ) : (
+            <EmptyState icon={Users} title="No customers yet" text="Customers are added when they place their first order.">
+              <PageButton to="orders">Go to orders</PageButton>
+              <OpenStore />
+            </EmptyState>
+          )
         )
       ) : (
         <DataTable
@@ -203,7 +218,7 @@ function Details({ customer }: { customer: Customer }) {
           {!orders.data ? (
             !orders.error && <Loading />
           ) : orders.data.items.length === 0 ? (
-            <p className="text-muted-foreground">No orders yet.</p>
+            <EmptyState inside icon={ClipboardList} title="No orders yet" text="What this customer orders is listed here." />
           ) : (
             <ul className="divide-y">
               {orders.data.items.map((o) => (

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Clock, Copy } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Check, Clock, Copy, ImagePlus, X } from 'lucide-react';
 import { SubmitButton } from '@/components/submit-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,18 +11,20 @@ import { UpiQr } from '@/components/upi-qr';
 import { useAction } from '@/hooks/use-action';
 import { money } from '@/lib/format';
 import type { CheckoutPage, UpiPayment as Payment } from '@/src/routes/hosted-checkout';
-import { post } from './payment';
+import { CheckoutError, post } from './payment';
 
 type Props = {
   id: string;
   payment: Payment;
+  /** The store can keep a screenshot of the payment. */
+  screenshots: boolean;
   onChange: (payment: Payment) => void;
   /** Back to the form. */
   onLeave: () => void;
 };
 
 /** Paying by QR code: pay, report the reference number, then wait for the store. */
-export function UpiPayment({ id, payment, onChange, onLeave }: Props) {
+export function UpiPayment({ id, payment, screenshots, onChange, onLeave }: Props) {
   if (payment.status === 'waiting') return <Waiting id={id} payment={payment} onChange={onChange} />;
   const open = payment.status === 'unpaid' && !payment.over;
   return (
@@ -43,7 +45,7 @@ export function UpiPayment({ id, payment, onChange, onLeave }: Props) {
         </Alert>
       )}
       {open && <HowToPay payment={payment} />}
-      <Report id={id} payment={payment} onChange={onChange} step={open} />
+      <Report id={id} payment={payment} screenshots={screenshots} onChange={onChange} step={open} />
       {open && (
         <Button type="button" variant="ghost" onClick={onLeave}>
           Change my details
@@ -109,14 +111,27 @@ function Detail({ label, value, copy = value }: { label: string; value: string; 
   );
 }
 
-function Report({ id, payment, onChange, step }: Omit<Props, 'onLeave'> & { step: boolean }) {
+function Report({ id, payment, screenshots, onChange, step }: Omit<Props, 'onLeave'> & { step: boolean }) {
   const [utr, setUtr] = useState(payment.utr ?? '');
+  const [picture, setPicture] = useState<File | null>(null);
+  const [pictureError, setPictureError] = useState('');
   const action = useAction();
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setPictureError('');
     action.run(async () => {
-      await post(id, 'claim', { attempt_id: payment.attempt_id, utr });
-      onChange({ ...payment, status: 'waiting', utr, note: null });
+      const form = new FormData();
+      form.set('attempt_id', payment.attempt_id);
+      form.set('utr', utr);
+      if (picture) form.set('screenshot', picture);
+      try {
+        await post(id, 'claim', form);
+      } catch (err) {
+        if (!(err instanceof CheckoutError) || err.field !== 'screenshot') throw err;
+        setPictureError(err.message);
+        return;
+      }
+      onChange({ ...payment, status: 'waiting', utr, note: null, screenshot: payment.screenshot || Boolean(picture) });
     });
   };
   return (
@@ -140,6 +155,17 @@ function Report({ id, payment, onChange, step }: Omit<Props, 'onLeave'> & { step
         </FieldDescription>
         {action.error && <FieldError>{action.error}</FieldError>}
       </Field>
+      {screenshots && (
+        <Screenshot
+          file={picture}
+          error={pictureError}
+          sent={payment.screenshot}
+          onChange={(file, error = '') => {
+            setPicture(file);
+            setPictureError(error);
+          }}
+        />
+      )}
       <SubmitButton size="lg" className="mt-5 h-12 w-full text-base" busy={action.busy}>
         I have paid
       </SubmitButton>
@@ -148,7 +174,61 @@ function Report({ id, payment, onChange, step }: Omit<Props, 'onLeave'> & { step
   );
 }
 
-function Waiting({ id, payment, onChange }: Omit<Props, 'onLeave'>) {
+/** A picture of the payment in the customer's UPI app. It only helps the store to find the payment. */
+function Screenshot({ file, error, sent, onChange }: { file: File | null; error: string; /** One was sent before */ sent: boolean; onChange: (file: File | null, error?: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const help = useId();
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!file) return setUrl('');
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return (
+    <Field className="mt-6" data-invalid={Boolean(error) || undefined}>
+      <FieldLabel asChild>
+        <span>Screenshot of the payment (optional)</span>
+      </FieldLabel>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(event) => {
+          const [chosen] = event.target.files ?? [];
+          event.target.value = '';
+          if (!chosen) return;
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) return onChange(null, 'Choose a JPEG, PNG or WebP image');
+          if (chosen.size > 10 * 1024 * 1024) return onChange(null, 'The screenshot can be up to 10 MB');
+          onChange(chosen);
+        }}
+      />
+      {file ? (
+        <div className="flex items-center gap-3 rounded-lg border p-3">
+          {url && <img src={url} alt="" className="size-14 shrink-0 rounded-md border object-cover object-top" />}
+          <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
+          <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+            Change
+          </Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remove screenshot" onClick={() => onChange(null)}>
+            <X />
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant="outline" size="lg" className="h-12 w-full" aria-describedby={help} onClick={() => input.current?.click()}>
+          <ImagePlus /> {sent ? 'Replace screenshot' : 'Add screenshot'}
+        </Button>
+      )}
+      <FieldDescription id={help}>
+        {sent && !file ? 'The store still has the one you sent before.' : 'It helps the store to find your payment. Only the store sees it.'}
+      </FieldDescription>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
+  );
+}
+
+function Waiting({ id, payment, onChange }: Pick<Props, 'id' | 'payment' | 'onChange'>) {
   useEffect(() => {
     const timer = setInterval(async () => {
       if (document.hidden) return;
@@ -177,6 +257,12 @@ function Waiting({ id, payment, onChange }: Omit<Props, 'onLeave'>) {
           <dt className="text-muted-foreground">UPI reference number</dt>
           <dd className="font-mono break-all">{payment.utr}</dd>
         </div>
+        {payment.screenshot && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Screenshot</dt>
+            <dd className="font-medium">Sent</dd>
+          </div>
+        )}
       </dl>
     </section>
   );

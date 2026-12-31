@@ -2,23 +2,35 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, ImageIcon, Plus, Upload } from 'lucide-react';
+import { Download, ImageIcon, Package, Plus, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { api, type Product } from '@/lib/admin/api';
+import { useSession } from '@/lib/admin/use-session';
 import { categoryTree } from './collections';
 import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { money } from '@/lib/format';
 import { ask, tell } from './ask';
 import { DataTable } from './data-table';
-import { Filter, Loading, Nothing, Notice, PageHeader, SearchField, StatusBadge, Toolbar, Views } from './ui';
+import { RemoveSamples, SampleBadge, useSamples } from './remove-samples';
+import { Filter, Loading, NoMatch, Notice, PageButton, PageHeader, SearchField, StatusBadge, Toolbar, Views } from './ui';
 
 const useCategories = () =>
   useQuery({ queryKey: ['categories'], queryFn: () => api.getCategories() }).data?.items ?? [];
 
 const TABS = { '': 'All', active: 'Active', draft: 'Draft', unlisted: 'Unlisted', archived: 'Archived' };
 const SORTS = { newest: 'Newest first', oldest: 'Oldest first', title: 'Name, A to Z', title_desc: 'Name, Z to A', best_selling: 'Best selling' };
+
+/** What each tab says when it is empty. */
+const EMPTY: Record<string, [title: string, text: string]> = {
+  '': ['No products yet', 'Add your first one, or import a CSV file exported from Shopify.'],
+  active: ['No active products', 'Active products are the ones that shoppers see and buy.'],
+  draft: ['No drafts', 'A draft is hidden from shoppers until you make it active.'],
+  unlisted: ['No unlisted products', 'People with the link can buy an unlisted product. It is not in lists or search.'],
+  archived: ['No archived products', 'Archive what you no longer sell. It leaves the store, and its orders stay as they are.'],
+};
 
 export function Products() {
   const router = useRouter();
@@ -33,6 +45,8 @@ export function Products() {
   const [chosen, setChosen] = useState<string[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const categories = useCategories();
+  const { role } = useSession();
+  const samples = useSamples('products').products;
   const facets = useQuery({ queryKey: ['products', 'facets'], queryFn: api.getFacets }).data;
 
   useEffect(() => {
@@ -100,6 +114,7 @@ export function Products() {
         </Notice>
       )}
 
+      <RemoveSamples kind="products" count={samples.length} className="mb-4" />
       <Toolbar>
         <Views label="Status" value={status} onChange={setStatus} options={TABS} />
         <SearchField
@@ -144,11 +159,35 @@ export function Products() {
       {list.isLoading ? (
         <Loading />
       ) : products.length === 0 ? (
-        <Nothing>
-          {q || status || category || vendor || type
-            ? 'No products match.'
-            : 'No products yet. Add one, or import a CSV file exported from Shopify.'}
-        </Nothing>
+        list.error ? null : q || category || vendor || type ? (
+          <NoMatch
+            what="products"
+            onClear={() => {
+              setText('');
+              setQ('');
+              setCategory('');
+              setVendor('');
+              setType('');
+            }}
+          />
+        ) : (
+          <EmptyState icon={Package} title={EMPTY[status][0]} text={EMPTY[status][1]}>
+            {status !== 'archived' && (
+              <PageButton to="products/new" variant="default">
+                <Plus /> Add product
+              </PageButton>
+            )}
+            {status ? (
+              <Button type="button" variant="outline" onClick={() => setStatus('')}>
+                See all products
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => file.current?.click()} disabled={importCsv.isPending}>
+                <Upload /> Import
+              </Button>
+            )}
+          </EmptyState>
+        )
       ) : (
         <>
           <DataTable
@@ -164,6 +203,7 @@ export function Products() {
                   <span className="flex items-center gap-3">
                     <Thumb src={p.image_url} />
                     <span className="min-w-0">{p.title}</span>
+                    {samples.includes(p.id) && <SampleBadge />}
                   </span>
                 ),
               },

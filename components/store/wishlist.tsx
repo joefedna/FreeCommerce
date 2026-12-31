@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from '@/components/link';
+import { Heart } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { shop, useWishlist } from '@/lib/shop-client';
 import type { Product } from '@/lib/shop-types';
@@ -33,16 +34,10 @@ export function Wishlist() {
   }
   if (products.length) return <ProductGrid products={products} />;
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyTitle>Nothing saved yet</EmptyTitle>
-        <EmptyDescription>Tap the heart on a product to keep it here.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button asChild variant="outline">
-          <Link href="/products">See all products</Link>
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <EmptyState className="border-0" icon={Heart} title="Nothing saved yet" text="Tap the heart on a product to keep it here.">
+      <Button asChild>
+        <Link href="/products">See all products</Link>
+      </Button>
+    </EmptyState>
   );
 }

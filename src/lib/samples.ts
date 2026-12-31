@@ -3,13 +3,13 @@ import { now, uuid } from '../types';
 import { make } from './layouts';
 import { changeLook } from './design';
 import { deleteProduct, saveProduct } from './product-save';
-import { formatInr, getSettings, readConfig, saveSettings, writeConfig, type Settings, type Storefront } from './settings';
+import { formatInr, getSettings, newLook, readConfig, saveSettings, Storefront, writeConfig, type Settings } from './settings';
 
 // What a new store opens with, so that its owner changes a finished shop instead of filling an empty one.
 // The photos are in public/samples/. They were made for this project, and any store may keep them.
 
 const KEY = 'store.samples';
-export type Samples = { products: string[]; collections: string[] };
+type Samples = { products: string[]; collections: string[]; /** The text that each page came with, by its address */ pages?: Record<string, string> };
 
 const COLLECTIONS = [
   { slug: 'tableware', name: 'Tableware', description: 'Mugs, bowls and plates for every day.' },
@@ -262,50 +262,133 @@ export async function addSamples(db: Database, origin: string): Promise<void> {
   const settings = await getSettings(db);
   const next = { ...settings, storefront: { ...settings.storefront, ...homePage(photo, ids) } };
   await saveSettings(db, next);
+  const pages = pagesFor(next);
   await db.batch(
-    pagesFor(next).map(({ slug, title, body }) => ({
+    pages.map(({ slug, title, body }) => ({
       sql: `INSERT OR IGNORE INTO pages (slug, title, body, updated_at, in_footer) VALUES (?, ?, ?, ?, 1)`,
       params: [slug, title, body, time],
     }))
   );
-  await writeConfig(db, KEY, JSON.stringify(samples));
+  await writeConfig(db, KEY, JSON.stringify({ ...samples, pages: textOf(pages) }));
 }
 
 /** Writes the new details into the sample pages that nobody has changed. */
 export async function refreshPages(db: Database, before: Settings, after: Settings): Promise<void> {
   const old = pagesFor(before);
+  const pages = pagesFor(after);
   await db.batch(
-    pagesFor(after).map(({ slug, body }, i) => ({
+    pages.map(({ slug, body }, i) => ({
       sql: `UPDATE pages SET body = ?, updated_at = ? WHERE slug = ? AND body = ?`,
       params: [body, now(), slug, old[i].body],
     }))
   );
+  const saved = await readSamples(db);
+  if (saved) await writeConfig(db, KEY, JSON.stringify({ ...saved, pages: textOf(pages) }));
 }
 
-/** The sample products that are still as they came. One that was renamed or got other photos is the owner's now. */
-export async function sampleProducts(db: Database): Promise<string[]> {
+const textOf = (pages: { slug: string; body: string }[]) => Object.fromEntries(pages.map((p) => [p.slug, p.body]));
+
+async function readSamples(db: Database): Promise<Samples | null> {
   const saved = await readConfig(db, KEY);
-  if (!saved) return [];
-  const rows = await db.query<{ id: string; title: string; images: string }>(
-    `SELECT id, title, images FROM products WHERE archived = 0 AND id IN (SELECT value FROM json_each(?))`,
-    [JSON.stringify((JSON.parse(saved) as Samples).products)]
-  );
-  return rows
+  return saved ? JSON.parse(saved) : null;
+}
+
+/** The samples that are still as they came. What the owner changed is theirs. */
+export async function samplesLeft(db: Database): Promise<{ products: string[]; collections: string[]; pages: string[]; home: boolean }> {
+  const saved = await readSamples(db);
+  if (!saved) return { products: [], collections: [], pages: [], home: false };
+  const [settings, rows, pages] = await Promise.all([
+    getSettings(db),
+    db.query<{ id: string; title: string; images: string }>(
+      `SELECT id, title, images FROM products WHERE archived = 0 AND id IN (SELECT value FROM json_each(?))`,
+      [JSON.stringify(saved.products)]
+    ),
+    db.query<{ slug: string; title: string; body: string }>(`SELECT slug, title, body FROM pages WHERE design IS NULL AND draft IS NULL`),
+  ]);
+  const products = rows
     .filter(({ title, images }) => {
       const sample = PRODUCTS.find((p) => p.title === title);
       const now: string[] = JSON.parse(images || '[]');
       return sample && now.length === sample.photos.length && now.every((url, i) => url.endsWith(`/samples/${sample.photos[i]}.webp`));
     })
     .map((r) => r.id);
+  // A collection with something of the owner's in it is in use, whatever it is called.
+  const groups = await db.query<{ id: string; name: string; description: string | null }>(
+    `SELECT id, name, description FROM categories WHERE rules IS NULL AND id IN (SELECT value FROM json_each(?))
+       AND NOT EXISTS (SELECT 1 FROM categories c WHERE c.parent_id = categories.id)
+       AND NOT EXISTS (SELECT 1 FROM product_categories pc JOIN products p ON p.id = pc.product_id
+                       WHERE pc.category_id = categories.id AND p.archived = 0 AND p.id NOT IN (SELECT value FROM json_each(?)))`,
+    [JSON.stringify(saved.collections), JSON.stringify(products)]
+  );
+  const came = pagesFor(settings);
+  // Stores from before the texts were noted compare with what the settings say now.
+  const texts = saved.pages ?? textOf(came);
+  const look = settings.storefront;
+  return {
+    products,
+    collections: groups.filter((g) => COLLECTIONS.some((c) => c.name === g.name && c.description === g.description)).map((g) => g.id),
+    pages: pages.filter((p) => texts[p.slug] === p.body && came.some((c) => c.slug === p.slug && c.title === p.title)).map((p) => p.slug),
+    home: look.hero_title === HOME.hero_title && look.hero_image_url.endsWith('/samples/hero-table.webp'),
+  };
 }
 
-/** Takes the sample products away, and their collections when nothing else is in them. */
-export async function removeSamples(db: Database): Promise<{ deleted: number; archived: number }> {
-  const saved = await readConfig(db, KEY);
-  if (!saved) return { deleted: 0, archived: 0 };
+/** Nothing on the home page may lead to a collection or page that is gone. The menus leave those out by themselves. */
+async function unlink(db: Database, { ids = [], collections = [], pages = [] }: { ids?: string[]; collections?: string[]; pages?: string[] }): Promise<void> {
+  const groups = new Set(collections.map((slug) => `/collections/${slug}`));
+  const texts = new Set(pages.map((slug) => `/pages/${slug}`));
+  /** A button to a collection shows all products instead. One to a page has nothing to show. */
+  const button = <T extends { button_text: string; button_url: string }>(part: T): T =>
+    groups.has(part.button_url) ? { ...part, button_url: '/products' } : texts.has(part.button_url) ? { ...part, button_text: '', button_url: '' } : part;
+  await changeLook(db, (look) => {
+    const hero = button({ button_text: look.hero_button_text, button_url: look.hero_button_url });
+    return {
+      ...look,
+      hero_button_text: hero.button_text,
+      hero_button_url: hero.button_url,
+      hero_slides: look.hero_slides.map(button),
+      home_sections: look.home_sections
+        .filter((s) => !(s.type === 'collection' && ids.includes(s.collection_id)))
+        .map((s) => ('button_url' in s ? button(s) : s)),
+    };
+  });
+}
+
+async function removeCollections(db: Database, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const rows = await db.query<{ slug: string }>(`SELECT slug FROM categories WHERE id IN (SELECT value FROM json_each(?))`, [JSON.stringify(ids)]);
+  await db.batch(
+    ids.flatMap((id) => [
+      { sql: `DELETE FROM product_categories WHERE category_id = ?`, params: [id] },
+      { sql: `DELETE FROM categories WHERE id = ?`, params: [id] },
+    ])
+  );
+  await unlink(db, { ids, collections: rows.map((r) => r.slug) });
+}
+
+export const SAMPLE_KINDS = ['products', 'collections', 'pages', 'home'] as const;
+export type SampleKind = (typeof SAMPLE_KINDS)[number];
+
+/** Takes one kind of sample away. The sample collections go with the products, because they would be empty. */
+export async function removeSamples(db: Database, kind: SampleKind): Promise<{ deleted: number; archived: number }> {
+  const left = await samplesLeft(db);
+  if (kind === 'collections') {
+    await removeCollections(db, left.collections);
+    return { deleted: left.collections.length, archived: 0 };
+  }
+  if (kind === 'pages') {
+    if (left.pages.length) {
+      await db.batch(left.pages.map((slug) => ({ sql: `DELETE FROM pages WHERE slug = ?`, params: [slug] })));
+      await unlink(db, { pages: left.pages });
+    }
+    return { deleted: left.pages.length, archived: 0 };
+  }
+  if (kind === 'home') {
+    if (left.home) await changeLook(db, plainHome);
+    return { deleted: left.home ? 1 : 0, archived: 0 };
+  }
   let deleted = 0;
   let archived = 0;
-  for (const id of await sampleProducts(db)) {
+  for (const id of left.products) {
     if (await deleteProduct(db, id)) deleted++;
     else {
       // Orders still need it.
@@ -313,32 +396,37 @@ export async function removeSamples(db: Database): Promise<{ deleted: number; ar
       archived++;
     }
   }
-  const { collections } = JSON.parse(saved) as Samples;
-  const empty = await db.query<{ id: string; slug: string }>(
-    `SELECT id, slug FROM categories WHERE rules IS NULL AND id IN (SELECT value FROM json_each(?))
-       AND NOT EXISTS (SELECT 1 FROM categories c WHERE c.parent_id = categories.id)
-       AND NOT EXISTS (SELECT 1 FROM product_categories pc JOIN products p ON p.id = pc.product_id WHERE pc.category_id = categories.id AND p.archived = 0)`,
-    [JSON.stringify(collections)]
-  );
-  if (empty.length) {
-    await db.batch(
-      empty.flatMap(({ id }) => [
-        { sql: `DELETE FROM product_categories WHERE category_id = ?`, params: [id] },
-        { sql: `DELETE FROM categories WHERE id = ?`, params: [id] },
-      ])
-    );
-    // Nothing on the home page may lead to a collection that is gone.
-    const gone = new Set(empty.flatMap(({ id, slug }) => [id, `/collections/${slug}`]));
-    const link = (url: string) => (gone.has(url) ? '/products' : url);
-    await changeLook(db, (look) => ({
-      ...look,
-      hero_button_url: link(look.hero_button_url),
-      hero_slides: look.hero_slides.map((s) => ({ ...s, button_url: link(s.button_url) })),
-      home_sections: look.home_sections
-        .filter((s) => !(s.type === 'collection' && gone.has(s.collection_id)))
-        .map((s) => ('button_url' in s ? { ...s, button_url: link(s.button_url) } : s)),
-    }));
-  }
-  await db.run(`DELETE FROM config WHERE key = ?`, [KEY]);
+  await removeCollections(db, left.collections);
+  // Those that the owner changed count as their own from here on.
+  const saved = await readSamples(db);
+  if (saved) await writeConfig(db, KEY, JSON.stringify({ ...saved, products: [] }));
   return { deleted, archived };
+}
+
+/** What makes a part of the home page the one that it came with. Where it links to may have changed by itself. */
+const wordsOf = (part: object) => {
+  const { title, text, items } = part as { title?: string; text?: string; items?: unknown };
+  return JSON.stringify([title, text, items]);
+};
+const HOME = Storefront.parse(homePage((name) => `https://store.example.com/samples/${name}.webp`, {}));
+
+/** The home page without the parts that are still samples. */
+function plainHome(look: Storefront): Storefront {
+  const came = new Set([...HOME.hero_slides, ...HOME.home_sections].map(wordsOf));
+  const own = <T extends object>(parts: T[]) => parts.filter((p) => !came.has(wordsOf(p)));
+  const sections = own(look.home_sections);
+  const fresh = newLook();
+  return {
+    ...look,
+    ...(look.hero_title === HOME.hero_title && {
+      hero_title: '',
+      hero_text: '',
+      hero_image_url: '',
+      hero_button_text: '',
+      hero_button_url: fresh.hero_button_url,
+    }),
+    hero_slides: own(look.hero_slides),
+    home_sections: sections.length ? sections : fresh.home_sections,
+    footer_text: look.footer_text === HOME.footer_text ? '' : look.footer_text,
+  };
 }

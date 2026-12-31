@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Undo2 } from 'lucide-react';
 import { api, type ReturnRow } from '@/lib/admin/api';
 import { Link } from '@/components/link';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { date, money } from '@/lib/format';
-import { Check, Loading, Nothing, Notice, PageHeader, Section, StatusBadge, TextArea, Toolbar, Views } from './ui';
+import { Check, Loading, Notice, PageButton, PageHeader, Section, StatusBadge, TextArea, Toolbar, Views } from './ui';
 
 export const REASONS: Record<string, string> = {
   damaged: 'Damaged or faulty',
@@ -15,6 +17,15 @@ export const REASONS: Record<string, string> = {
   does_not_fit: 'Does not fit',
   changed_mind: 'Changed their mind',
   other: 'Other',
+};
+
+/** What each tab says when it is empty. */
+const EMPTY: Record<string, [title: string, text: string]> = {
+  requested: ['No returns to answer', 'When a customer asks to return something, you approve or reject it here.'],
+  approved: ['Nothing on its way back', 'Returns that you approve wait here until the items arrive.'],
+  received: ['No returns received', 'Returns that arrived are listed here.'],
+  rejected: ['No rejected returns', 'Returns that you turn down are listed here.'],
+  '': ['No returns yet', 'Customers ask for a return from their account, if returns are turned on in Settings.'],
 };
 
 export function Returns() {
@@ -33,7 +44,17 @@ export function Returns() {
       </Toolbar>
       {error && <Notice tone="error">{error.message}</Notice>}
       {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Nothing>No returns here. Customers ask for a return from their account, once you turn that on in Settings.</Nothing>}
+      {data?.items.length === 0 && (
+        <EmptyState icon={Undo2} title={EMPTY[status][0]} text={EMPTY[status][1]}>
+          {status ? (
+            <Button type="button" variant="outline" onClick={() => setStatus('')}>
+              See all returns
+            </Button>
+          ) : (
+            <PageButton to="settings">Return settings</PageButton>
+          )}
+        </EmptyState>
+      )}
       <div className="space-y-3">{data?.items.map((r) => <ReturnCard key={r.id} row={r} />)}</div>
     </div>
   );

@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, Receipt } from 'lucide-react';
 import { api } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { money } from '@/lib/format';
 import { DataTable } from './data-table';
-import { Loading, Nothing, Notice, PageHeader, Section } from './ui';
+import { Loading, Notice, PageButton, PageHeader, Section } from './ui';
 
 const SECTIONS: Record<string, string> = {
   b2b: 'Sales to businesses with a GSTIN (b2b)',
@@ -25,6 +26,11 @@ const lastMonth = () => {
   const d = new Date();
   d.setDate(0);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const before = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 };
 
 export function Reports() {
@@ -110,7 +116,12 @@ export function Reports() {
               {t.zero_rated_cents !== 0 && ' Type your sales at 0% into table 8 yourself: they are not in these files.'}
             </p>
             {Object.values(data.sections).every((n) => !n) ? (
-              <Nothing>No invoices in this month.</Nothing>
+              <EmptyState inside icon={Receipt} title="No invoices in this month" text="The files appear here once orders of the month have an invoice.">
+                <Button type="button" variant="outline" onClick={() => setMonth(before(month))}>
+                  See the month before
+                </Button>
+                <PageButton to="orders">Go to orders</PageButton>
+              </EmptyState>
             ) : (
               <ul className="space-y-2">
                 {Object.entries(SECTIONS)

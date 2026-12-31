@@ -237,7 +237,7 @@ export function Checkout({ details }: { details: Details }) {
 
           {upi && (
             <div className="min-w-0">
-              <UpiPayment id={id} payment={upi} onChange={setUpi} onLeave={() => setUpi(null)} />
+              <UpiPayment id={id} payment={upi} screenshots={details.screenshots} onChange={setUpi} onLeave={() => setUpi(null)} />
             </div>
           )}
 

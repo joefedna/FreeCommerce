@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, TicketPercent } from 'lucide-react';
 import { api, type Discount } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { money } from '@/lib/format';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { Check, Loading, Nothing, Notice, PageHeader, SelectField, StatusBadge, TextField, toPaise, toRupees } from './ui';
+import { Check, Loading, Notice, PageHeader, SelectField, StatusBadge, TextField, toPaise, toRupees } from './ui';
 
 const describe = (d: Discount) => {
   const off =
@@ -45,7 +46,11 @@ export function Discounts() {
         </Button>
       </PageHeader>
       {data.items.length === 0 ? (
-        <Nothing>Add a code that customers enter in their cart, such as DIWALI10, or an offer that applies by itself.</Nothing>
+        <EmptyState icon={TicketPercent} title="No discounts yet" text="Add a code that customers enter in their cart, such as DIWALI10, or an offer that applies by itself.">
+          <Button type="button" onClick={() => setEditing('new')}>
+            <Plus /> Add discount
+          </Button>
+        </EmptyState>
       ) : (
         <DataTable
           rows={data.items}

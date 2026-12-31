@@ -89,7 +89,7 @@ export function StoreFooter({ store }: { store: Store }) {
             </Column>
           )}
         </div>
-        <LastLines name={store.name} />
+        <LastLines name={store.name} copyright={store.appearance.copyright} />
       </div>
     </footer>
   );

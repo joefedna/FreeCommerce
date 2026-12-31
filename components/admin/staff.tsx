@@ -2,15 +2,16 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { History, Plus, UserCog } from 'lucide-react';
 import { api, ROLES, type Role, type Staff as Person } from '@/lib/admin/api';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { dateTime } from '@/lib/format';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { ask } from './ask';
 import { DataTable } from './data-table';
 import { Panel } from './panel';
-import { CopyField, Filter, Loading, Nothing, Notice, PageHeader, Section, SelectField, StatusBadge, TextField } from './ui';
+import { CopyField, Filter, Loading, Notice, PageHeader, Section, SelectField, StatusBadge, TextField } from './ui';
 
 const VERBS: Record<string, string> = { POST: 'Added or ran', PUT: 'Saved', PATCH: 'Changed', DELETE: 'Deleted' };
 /** The code comes after the #, so that it does not end up in the logs of any server. */
@@ -42,7 +43,11 @@ export function Staff() {
       {failed && <Notice tone="error">{failed.message}</Notice>}
       {staff.isLoading && <Loading />}
       {staff.data?.items.length === 0 && (
-        <Nothing>Only you, with the admin key. Invite people so that each has their own password and access.</Nothing>
+        <EmptyState icon={UserCog} title="No staff yet" text="Only you, with the admin key. Invite people so that each has their own password and access.">
+          <Button type="button" onClick={() => setAdding(true)}>
+            <Plus /> Invite someone
+          </Button>
+        </EmptyState>
       )}
       {!!staff.data?.items.length && (
         <DataTable
@@ -108,7 +113,7 @@ export function Staff() {
       </Section>
       <Section title="Recent changes">
         {!activity.data?.items.length ? (
-          <Nothing>Changes that staff make are listed here for 90 days.</Nothing>
+          <EmptyState inside icon={History} title="No changes yet" text="Changes that staff make are listed here for 90 days." />
         ) : (
           <ul className="max-h-80 overflow-y-auto space-y-1">
             {activity.data.items.map((a, i) => (
