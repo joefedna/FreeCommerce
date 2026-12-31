@@ -79,8 +79,8 @@ function Keys({ data }: { data: AssistantSetup }) {
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">
-        Changes your pages when you ask for it in your own words. It needs a key from a company that runs the models, who charge you for what you use. They get what you write, your design and the names of your products, and
-        nothing about customers or orders.
+        Changes your pages when you ask for it in your own words. It needs a key from a company that runs the models, who charge you for what you use. They get what you write, your design, the names of your products,
+        and for pages of text your store's contact details and delivery settings. They get nothing about customers or orders.
       </p>
       <p className="text-muted-foreground">Optimal Model picks a model for each request: a cheaper one for simple changes, and the best one for design work.</p>
       <div className="space-y-2">

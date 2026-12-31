@@ -1,17 +1,24 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Plus } from 'lucide-react';
+import { Ellipsis, Palette, Plus } from 'lucide-react';
 import { Link } from '@/components/link';
-import { api, type StorePage } from '@/lib/admin/api';
+import { api, type Design, type StorePage, type Storefront } from '@/lib/admin/api';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { date } from '@/lib/format';
 import { useSession } from '@/lib/admin/use-session';
+import { TEMPLATES, TEMPLATE_IDS, type Template } from '@/src/lib/layouts';
+import { toFillIn } from '@/src/lib/markdown';
 import { ask } from './ask';
 import { DataTable } from './data-table';
+import { editorOf } from './editor-address';
+import { MarkdownEditor } from './markdown-editor';
 import { Panel } from './panel';
-import { Check, Nothing, Notice, Section, TextArea, TextField } from './ui';
+import { Check, Nothing, Notice, TextField } from './ui';
+import { WriteWithAi } from './write-with-ai';
 
 /** Payment gateways check that a store has these before they approve it. */
 const SUGGESTED = ['Contact us', 'Privacy policy', 'Refunds and cancellations', 'Shipping policy', 'Terms and conditions'];
@@ -19,52 +26,133 @@ const SUGGESTED = ['Contact us', 'Privacy policy', 'Refunds and cancellations', 
 export const toSlug = (title: string) =>
   title.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '');
 
-/** The pages that someone added, such as "About us". */
-export function Pages({ items, editing, onEdit: setEditing }: { items: StorePage[]; editing: Partial<StorePage> | null; onEdit: (page: Partial<StorePage> | null) => void }) {
+/** A page of the store. One that every store has cannot be deleted, and has no page of its own to edit. */
+type Row = { id: string; title: string; address: string; status: string; updated?: string; editor: string; view?: string; own?: StorePage };
+
+const ADDRESSES: Record<Template, string> = {
+  product: '/product/...', collection: '/collections/...', products: '/products', collections: '/collections', cart: '/cart', confirmed: '/order-confirmed', account: '/account', track: '/track', wishlist: '/wishlist',
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** What of the look belongs to the home page only. */
+const homeOf = (look: Storefront) => Object.entries(look).filter(([key]) => key.startsWith('hero_') || key === 'home_sections').sort(([a], [b]) => a.localeCompare(b));
+
+function systemPages({ storefront, live }: Design): Row[] {
+  const status = (published: boolean) => (published ? 'Published' : 'Unpublished changes');
+  return [
+    { id: 'home', title: 'Home page', address: '/', status: status(same(homeOf(storefront), homeOf(live))), editor: editorOf({}), view: '/' },
+    ...TEMPLATE_IDS.map((id) => ({
+      id: `system ${id}`,
+      title: TEMPLATES[id].name,
+      address: ADDRESSES[id],
+      status: status(same(storefront.templates[id], live.templates[id])),
+      editor: editorOf({ template: id }),
+      // A product, a collection and an order have no address that is the same in every store.
+      view: ['product', 'collection', 'confirmed'].includes(id) ? undefined : ADDRESSES[id],
+    })),
+  ];
+}
+
+/** Every page there is: the home page, those that someone added, and those that every store has. */
+export function Pages({ items, design, editing, onEdit: setEditing }: { items: StorePage[]; /** Only for those who may use the editor */ design?: Design; editing: Partial<StorePage> | null; onEdit: (page: Partial<StorePage> | null) => void }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const missing = SUGGESTED.filter((title) => !items.some((p) => p.slug === toSlug(title)));
+  const remove = useMutation({ mutationFn: (slug: string) => api.deletePage(slug), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }) });
+  const own: Row[] = items.map((p) => ({
+    id: `own ${p.slug}`,
+    title: p.title,
+    address: `/pages/${p.slug}`,
+    status: p.published ? 'Published' : 'Not published',
+    updated: p.updated_at,
+    editor: editorOf({ page: p.slug }),
+    view: p.published ? `/pages/${encodeURIComponent(p.slug)}` : undefined,
+    own: p,
+  }));
+  const [home, ...system] = design ? systemPages(design) : [];
+  const rows = [...(home ? [home] : []), ...own, ...system];
 
   return (
-    <div>
-      <h2 className="mb-3 font-semibold">Your own pages</h2>
-      {items.length === 0 ? (
+    <section>
+      <h2 className="mb-3 font-semibold">Pages</h2>
+      {remove.error && <Notice tone="error">{remove.error.message}</Notice>}
+      {rows.length === 0 ? (
         <Nothing>No pages yet. Add one about your store, your policies or an offer.</Nothing>
       ) : (
         <DataTable
-          rows={items}
-          id={(p) => p.slug}
-          onOpen={setEditing}
+          rows={rows}
+          id={(r) => r.id}
+          // A page that is only text opens as text. Everything else opens in the editor.
+          onOpen={(r) => (r.own && (!design || (r.own.published && !r.own.designed)) ? setEditing(r.own) : router.push(r.editor))}
           columns={[
-            { label: 'Title', cell: (p) => p.title },
-            { label: 'Address', cell: (p) => `/pages/${p.slug}` },
-            { label: 'Shoppers see', cell: (p) => (!p.published ? 'Nothing yet' : p.designed ? 'A designed page' : 'Text') },
-            { label: 'Updated', cell: (p) => date(p.updated_at) },
+            {
+              label: 'Page',
+              cell: (r) => (
+                <>
+                  {r.title}
+                  {!r.own && <span className="font-normal text-muted-foreground"> (System)</span>}
+                </>
+              ),
+            },
+            { label: 'Address', cell: (r) => <span className="break-all">{r.address}</span> },
+            { label: 'Status', cell: (r) => r.status },
+            { label: 'Updated', phone: 'hide', cell: (r) => <span className="whitespace-nowrap">{r.updated ? date(r.updated) : ''}</span> },
           ]}
+          actions={(r) => (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actions for ${r.title}`}>
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {design && (
+                  <DropdownMenuItem asChild>
+                    <Link href={r.editor}>Open in the editor</Link>
+                  </DropdownMenuItem>
+                )}
+                {r.own && <DropdownMenuItem onSelect={() => setEditing(r.own!)}>{r.own.published && !r.own.designed ? 'Edit title and text' : 'Edit title'}</DropdownMenuItem>}
+                {r.view && (
+                  <DropdownMenuItem asChild>
+                    <a href={r.view} target="_blank" rel="noopener">
+                      View in the store
+                    </a>
+                  </DropdownMenuItem>
+                )}
+                {r.own && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={async () => {
+                        if (await ask({ title: `Delete ${r.title}?`, text: 'Links to it stop working.', action: 'Delete', danger: true })) remove.mutate(r.own!.slug);
+                      }}
+                    >
+                      Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         />
       )}
       {missing.length > 0 && (
-        <Section
-          className="mt-6"
-          title="Still to write"
-          text="Payment gateways usually check for these before approving a live account."
-        >
+        <div className="mt-4 text-sm">
+          <h3 className="font-medium">Still to write</h3>
+          <p className="mt-0.5 mb-3 text-muted-foreground">Payment gateways usually check for these before approving a live account.</p>
           <div className="flex flex-wrap gap-2">
             {missing.map((title) => (
-              <Button type="button" variant="outline" key={title} onClick={() => setEditing({ title })}>
+              <Button type="button" variant="outline" size="sm" key={title} onClick={() => setEditing({ title })}>
                 <Plus /> {title}
               </Button>
             ))}
           </div>
-        </Section>
+        </div>
       )}
-      <Panel
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing?.slug ? 'Edit page' : 'Add page'}
-        size="lg"
-      >
+      <Panel open={editing !== null} onClose={() => setEditing(null)} title={editing?.slug ? 'Edit page' : 'Add page'} size="lg">
         {editing && <PageForm page={editing} taken={items} onDone={() => setEditing(null)} />}
       </Panel>
-    </div>
+    </section>
   );
 }
 
@@ -82,8 +170,11 @@ function PageForm({
   const [body, setBody] = useState(page.body ?? '');
   const [inFooter, setInFooter] = useState(page.in_footer ?? true);
   const { role } = useSession();
+  /** The assistant is writing, and what it writes takes the place of the text. */
+  const [writing, setWriting] = useState(false);
   // What a designed page says is written on the page itself.
   const designed = page.designed || page.published === false;
+  const open = toFillIn(body);
   const done = () => {
     queryClient.invalidateQueries({ queryKey: ['pages'] });
     onDone();
@@ -103,8 +194,9 @@ function PageForm({
   return (
     <form
       className="space-y-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
+        if (!designed && open.length && !(await ask({ title: 'Save with parts to fill in?', text: `Shoppers would see ${open.map((o) => `[${o}]`).join(', ')}.`, action: 'Save anyway' }))) return;
         save.mutate();
       }}
     >
@@ -116,15 +208,13 @@ function PageForm({
           </Link>
         </Button>
       )}
-      {!designed && <TextArea
-        label="Text"
-        hint="Plain text. Leave a blank line between paragraphs."
-        rows={14}
-        required
-        maxLength={50000}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-      />}
+      {!designed && role === 'admin' && <WriteWithAi title={title} text={body} onWritten={setBody} onBusy={setWriting} />}
+      {!designed && <MarkdownEditor label="Text" value={body} disabled={writing} onChange={setBody} />}
+      {!designed && open.length > 0 && (
+        <p role="status" className="rounded-md bg-muted px-3 py-2">
+          {`Still to fill in: ${open.map((o) => `[${o}]`).join(', ')}`}
+        </p>
+      )}
       <Check label="Link to it at the bottom of the store" hint="If you made your own footer menus, add the link there." checked={inFooter} onChange={setInFooter} />
       {(save.error || remove.error) && <Notice tone="error">{(save.error ?? remove.error)!.message}</Notice>}
       <div className="flex justify-between">
@@ -138,7 +228,7 @@ function PageForm({
         ) : (
           <span />
         )}
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" disabled={save.isPending || writing || (!designed && !body.trim())}>
           {save.isPending ? 'Saving...' : 'Save'}
         </Button>
       </div>

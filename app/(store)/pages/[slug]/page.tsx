@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Sections } from '@/components/store/home-section';
 import { getStore, inPreview, previewToken, read } from '@/lib/store';
+import { markdownHtml, markdownText } from '@/src/lib/markdown';
 import type { PageDesign } from '@/src/lib/sections';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,7 +19,7 @@ const firstText = (design: PageDesign) =>
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { title, body, design } = await find(props);
-  return { title, description: (design ? firstText(design) : body).slice(0, 160) || undefined };
+  return { title, description: (design ? firstText(design) : markdownText(body).replace(/\s+/g, ' ')).slice(0, 160) || undefined };
 }
 
 export default async function OtherPage(props: Props) {
@@ -27,7 +28,7 @@ export default async function OtherPage(props: Props) {
     return (
       <article className="mx-auto max-w-2xl">
         <h1 className="type-mid mb-6 break-words">{title}</h1>
-        <div className="leading-relaxed break-words whitespace-pre-line">{body}</div>
+        <div className="rich-text" dangerouslySetInnerHTML={{ __html: markdownHtml(body) }} />
       </article>
     );
   }

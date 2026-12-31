@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, type PageDesign, type Storefront } from '@/lib/admin/api';
 import { AssistantAccess, AssistantUsage, useAssistant } from '../assistant-setup';
 import { Filter, Loading, Notice } from '../ui';
-import { editorOf } from './index';
+import { editorOf } from '../editor-address';
 
 /** What someone asked for on another page, for the editor to do when it opens. */
 const WAITING = 'freecommerce_ask';

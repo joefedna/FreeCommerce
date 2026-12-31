@@ -1,6 +1,7 @@
 import { generateSecret } from '../middleware/auth';
 import type { Database } from '../db';
 import { ApiError, now } from '../types';
+import { markdownBlocks } from './markdown';
 import { PageDesign } from './sections';
 import { Storefront, getSettings, readConfig, saveSettings, writeConfig } from './settings';
 
@@ -67,12 +68,11 @@ const findPage = async (db: Database, slug: string) => {
 const parse = (saved: string | null) => (saved ? PageDesign.parse(JSON.parse(saved)) : null);
 
 /** The text of a page that was not designed yet is where its design starts. */
-const fromText = (body: string): PageDesign =>
-  PageDesign.parse({
-    sections: body
-      ? [{ type: 'free', columns: [{ blocks: (body.match(/[\s\S]{1,5000}/g) ?? []).slice(0, 20).map((text) => ({ type: 'text', text })) }] }]
-      : [],
-  });
+const fromText = (body: string): PageDesign => {
+  const blocks = markdownBlocks(body);
+  const rows = Array.from({ length: Math.min(30, Math.ceil(blocks.length / 20)) }, (_, i) => blocks.slice(i * 20, i * 20 + 20));
+  return PageDesign.parse({ sections: rows.map((blocks) => ({ type: 'free', columns: [{ blocks }] })) });
+};
 
 export async function getPageDesign(db: Database, slug: string, storeName?: string) {
   const [page, { token }] = await Promise.all([findPage(db, slug), getDesign(db, storeName)]);

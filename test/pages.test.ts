@@ -161,6 +161,21 @@ describe('the pages', () => {
     expect(live).not.toContain('Not answered yet');
   });
 
+  it('get a new menu and logo at once, without the rest of a look that is not published', async () => {
+    const { storefront } = (await s.admin('GET', '/v1/settings/design')).data;
+    await s.admin('PUT', '/v1/settings/design', { ...storefront, hero_title: 'Still thinking' });
+    const menus = (body: object) => s.admin('PATCH', '/v1/settings/design/menus', body);
+    expect((await s.shop('PATCH', '/v1/settings/design/menus')).status).toBe(403);
+    expect((await menus({ header_menu: [{ label: 'Bad', url: 'javascript:alert(1)' }] })).status).toBe(400);
+    expect((await menus({ header_menu: [{ label: 'New this week', url: '/products' }] })).status).toBe(200);
+    const { data } = await menus({ logo_size: 60, hero_title: 'Not for this' });
+    expect(data.live).toMatchObject({ logo_size: 60, hero_title: storefront.hero_title, header_menu: [{ label: 'New this week' }] });
+    expect(data.storefront).toMatchObject({ logo_size: 60, hero_title: 'Still thinking', header_menu: [{ label: 'New this week' }] });
+    expect((await page('/')).data).toContain('New this week');
+    await s.admin('PUT', '/v1/settings/design', storefront);
+    await s.admin('POST', '/v1/settings/design/publish');
+  });
+
   it('do not let another site frame the checkout or the dashboard', async () => {
     const { path } = await s.startCheckout('MUG');
     for (const address of ['/admin', path]) {

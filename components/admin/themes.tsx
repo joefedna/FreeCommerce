@@ -14,7 +14,7 @@ import { collectionPath } from '@/lib/listing';
 import { fill } from '@/src/lib/apply-theme';
 import { ask } from './ask';
 import { askLater } from './design/assistant';
-import { EDITOR } from './design';
+import { EDITOR } from './editor-address';
 import { ScaledFrame } from './design/scaled-frame';
 import { Swatches } from './design/swatches';
 import { Panel } from './panel';

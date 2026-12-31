@@ -163,7 +163,7 @@ pages.openapi(
     method: 'put',
     path: '/{slug}',
     summary: 'Create or replace a page',
-    description: 'The body is plain text. Blank lines start a new paragraph.',
+    description: 'The body is Markdown: headings, bold, lists, quotes and links. Plain text works too, and a blank line starts a new paragraph.',
     middleware: [adminOnly] as const,
     request: {
       params: pathParam('slug'),

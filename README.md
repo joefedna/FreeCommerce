@@ -328,7 +328,7 @@ Everything is under **Build**: themes, pages and menus. **Open editor** shows yo
 
 ### The assistant
 
-Say what you want, and the assistant changes the page. It can make a whole theme ("earthy tones and beige backgrounds for a modern furniture store"), write a page, or add and design a section with its words. Click anything on the page and press **Ask** to talk about that one thing, such as "use an editorial font here" and then "match this in the rest of the store". Press **+** and describe a section that is not there yet.
+Say what you want, and the assistant changes the page. On a page that is only text, such as a policy, it writes the text or changes what is there, and you check it before you save. It can make a whole theme ("earthy tones and beige backgrounds for a modern furniture store"), write a page, or add and design a section with its words. Click anything on the page and press **Ask** to talk about that one thing, such as "use an editorial font here" and then "match this in the rest of the store". Press **+** and describe a section that is not there yet.
 
 - It uses your own keys, which you enter under **Settings > Assistant**. One [OpenRouter](https://openrouter.ai/settings/keys) key gives you everything. Or connect [OpenAI](https://platform.openai.com/api-keys) and [Anthropic](https://platform.claude.com/settings/keys) separately, one or both
 - Below each request you choose who does it: GPT-6.2 Sol, GPT-6.1 Terra or GPT-6 Luna, or Claude Opus 5.6, Sonnet 5.6 or Haiku 5.5. You can add any other model by its name
@@ -336,7 +336,7 @@ Say what you want, and the assistant changes the page. It can make a whole theme
 - These companies charge you for what you use: in December 2026, about $0.02 for a theme with GPT-6.2 Sol, twice that with Claude Opus 5.6, and much less with Luna or Haiku
 - Everything it does is one step in the draft that you can undo. It cannot publish
 - It only does what the editor can do. It does not change products, prices, orders or settings, and it does not write code
-- The design, what you write, and the names of products, collections and pages go to the company of the model, and to OpenRouter if you use it. With Optimal Model, what you write also goes to TypeSafe. Customers and orders do not
+- The design, what you write, and the names of products, collections and pages go to the company of the model, and to OpenRouter if you use it. When it writes a page of text, so do the name, address and contact details of your store, its delivery prices and its rules for returns and cash on delivery. With Optimal Model, what you write also goes to TypeSafe. Customers and orders do not
 
 ## Delivery and couriers
 
@@ -462,7 +462,7 @@ PUT    /v1/categories/{id}/products   {"product_ids": ["..."]}   # which product
 
 GET    /v1/pages                 # public
 GET    /v1/pages/{slug}          # public
-PUT    /v1/pages/{slug}          {"title": "Returns", "body": "Plain text"}
+PUT    /v1/pages/{slug}          {"title": "Returns", "body": "## Refunds\n\nMarkdown"}
 DELETE /v1/pages/{slug}
 
 GET    /v1/reviews?product_id=   # public: approved reviews

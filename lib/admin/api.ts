@@ -733,6 +733,8 @@ export const api = {
   // The look of the store: a draft, until it is published.
   getDesign: () => request<Design>('/v1/settings/design'),
   saveDesign: (storefront: Storefront) => send<Omit<Design, 'live' | 'photos'>>('PUT', '/v1/settings/design', storefront),
+  /** For shoppers too, at once. */
+  saveMenus: (menus: Partial<Pick<Storefront, 'logo_url' | 'logo_size' | 'logo_size_phone' | 'logo_tone' | 'header_menu' | 'footer_menus'>>) => send<Omit<Design, 'photos'>>('PATCH', '/v1/settings/design/menus', menus),
   publishDesign: () => send<Omit<Design, 'photos'>>('POST', '/v1/settings/design/publish'),
 
   // Themes
@@ -1094,6 +1096,8 @@ export const api = {
   getAssistant: () => request<AssistantSetup>('/v1/assistant'),
   saveAssistant: (data: { service: ServiceId; api_key?: string; model: string }) => send<AssistantSetup>('PUT', '/v1/assistant', data),
   removeAssistant: (service: ServiceId) => send<AssistantSetup>('DELETE', `/v1/assistant/${service}`),
+  /** The text of a page, in Markdown. */
+  writeText: (data: { title: string; text: string; request: string; model?: Choice }) => send<{ text: string; model: string; hosted: Assistant | null }>('POST', '/v1/assistant/text', data),
   askAssistant: (data: { messages: { role: 'user' | 'assistant'; text: string }[]; design: Storefront | PageDesign; page?: string; template?: string; selected: string; model?: Choice }) =>
     send<AssistantAnswer>('POST', '/v1/assistant/design', data),
 

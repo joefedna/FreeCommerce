@@ -30,6 +30,7 @@
 - A logo as SVG or PNG, with its size on computers and phones
 - The address of the store is found by itself, and no longer entered by hand
 - An editor where you change your store on the page itself: type where the text stands, drag sections and blocks, build free-form sections with one to four columns, and give each element its own look on computers and phones. With undo, and a draft that shoppers do not see until you publish it. It replaces the Appearance page. New stores start with a clean, light page; stores that already run keep their look
+- Pages that are only text, such as policies, are written in Markdown with a toolbar and a preview, or by the assistant from what the store knows about itself. It marks what you still have to fill in. Pages from before keep their text
 - Pages other than the home page can be designed in the same way, from a blank page or a ready About or landing page
 - Size and colour options, digital downloads, and products that keep selling when out of stock
 - A point of sale at `/pos`: scan or tap products, custom items, discounts, cash, UPI, card and split payments, printed bills, returns and exchanges, cash drawers, PINs, a screen for the customer, and selling without network

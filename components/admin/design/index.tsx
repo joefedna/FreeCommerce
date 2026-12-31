@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, ChevronRight, Monitor, Plus, Redo2, Smartphone, Sparkles, Undo2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, Monitor, Plus, Redo2, Smartphone, Sparkles, Undo2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Link } from '@/components/link';
 import { Button } from '@/components/ui/button';
@@ -23,16 +23,16 @@ import { TEMPLATES, TEMPLATE_IDS, column, make, partSection, type Template } fro
 import { toSlug } from '../pages';
 import { Panel } from '../panel';
 import { Sortable, moved } from '../sortable';
+import { StoreToast } from '../toast';
 import { Check, Loading, Notice, TextField } from '../ui';
 import { FoundFields, BlockFields, FooterFields, HeaderFields, HeroFields, LogoFields, LookFields, RowPicker, SETTINGS, SectionFields, settingsOf, StyleFields, type Device } from './fields';
 import { StorePages } from './link-field';
 import { FooterMenus, TopMenu } from './menus';
+import { EDITOR, editorOf } from '../editor-address';
 import { Assistant, isAsking, type Selected } from './assistant';
 import { Gallery } from './gallery';
 import { Swatches } from './swatches';
 
-export const EDITOR = '/admin/build/editor';
-export const editorOf = ({ page, template }: { page?: string; template?: Template }) => `${EDITOR}${page ? `?page=${encodeURIComponent(page)}` : template ? `?template=${template}` : ''}`;
 
 /** The home page, or the page in the address: ?page=about-us is one of the store's own, ?template=product one that every store has. */
 export function Design() {
@@ -80,7 +80,7 @@ export function Design() {
 type Draft = Storefront | PageDesign;
 type First = { page: { slug: string; title: string } | null; now: Draft; live: Draft | null; token: string; look: Storefront; photos: string[] };
 
-const PANELS = { style: 'Colours and style', logo: 'Logo', menu: 'Menu at the top', footer: 'Footer menus', found: 'Search engines' };
+const PANELS = { style: 'Colours and style', logo: 'Brand logo', menu: 'Nav menu', footer: 'Footer menus', found: 'Search engines' };
 const PARTS: Record<string, string> = { header: 'Header', hero: 'Top banner', footer: 'Footer', title: 'Title of the page' };
 /** What is open in the panel. Null is the list of everything. */
 /** What the page shows while something is open. */
@@ -112,12 +112,11 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
   const stock: Stock = { collections, photos: first.photos, pages: pages.map((p) => p.slug) };
   const client = useQueryClient();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [view, setView] = useState<View>(() => {
-    const panel = asked.get('open') ?? '';
-    return !page && Object.hasOwn(PANELS, panel) ? { panel: panel as keyof typeof PANELS } : null;
-  });
+  const [view, setView] = useState<View>(null);
   const [size, setSize] = useState<Device>('computer');
   const [problem, setProblem] = useState('');
+  const [published, setPublished] = useState('');
+  const hidePublished = useCallback(() => setPublished(''), []);
   const [making, setMaking] = useState(false);
   const [choosing, setChoosing] = useState<Choosing>(null);
   /** Talking to the assistant. What is selected on the page stays selected, and is what it is about. */
@@ -135,6 +134,7 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
     publish: async () => {
       const live = page ? (await api.publishPageDesign(page.slug)).live : (await api.publishDesign()).live;
       if (page) client.invalidateQueries({ queryKey: ['pages'] });
+      setPublished(page ? 'Page published' : 'Design published');
       return live;
     },
     onSaved: (show) => {
@@ -558,6 +558,8 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
     };
   })();
   const path = page ? `/pages/${encodeURIComponent(page.slug)}` : template ? pathOf(template, collections, product) : '/';
+  // What shoppers can open: not a page that is still a draft, and no confirmation without an order.
+  const inStore = (page ? pages.find((p) => p.slug === page.slug)?.published : template !== 'confirmed') && path ? path : '/';
   const name = page ? page.title : template ? TEMPLATES[template].name : 'Home page';
   const galleryOf: Record<string, string> = page ? { page: page.slug } : template ? { template } : {};
   const status = draft.saving
@@ -608,6 +610,11 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
         </ToggleGroup>
         <Button type="button" variant="outline" className="max-sm:ml-auto lg:hidden" onClick={() => setLooking(!looking)}>
           {looking ? 'Settings' : 'Page'}
+        </Button>
+        <Button asChild variant="outline" className="max-sm:order-1 max-sm:size-9 max-sm:p-0">
+          <a href={inStore} target="_blank" rel="noopener" aria-label="Open store in a new tab">
+            <ExternalLink /> <span className="max-xl:sr-only">Open store</span>
+          </a>
         </Button>
         <Button type="button" className="max-sm:order-1" disabled={draft.publishing || (!draft.changed && !draft.saving)} onClick={draft.publish}>
           {draft.publishing ? 'Publishing...' : 'Publish'}
@@ -714,6 +721,7 @@ function Builder({ first, template, collections, pages, themes, product }: { fir
           )}
         </div>
       </div>
+      <StoreToast text={published} href={page ? path! : inStore} onClose={hidePublished} />
       <Panel open={making} onClose={() => setMaking(false)} title="New page">
         <NewPage pages={pages} theme={themes.find((t) => t.id === (home ?? first.look).theme_id) ?? themes.find((t) => t.id === 'plain')!} stock={stock} onDone={() => setMaking(false)} />
       </Panel>
@@ -787,9 +795,13 @@ function PageSwitch({ name, pages, onNew }: { name: string; pages: StorePage[]; 
   );
 }
 
+/** No page of a theme can have this name, because of the space. */
+const TEXT = 'only text';
+
 /** Makes a page that shoppers do not see yet: an empty one, or one that comes with the theme. */
-export function NewPage({ pages, theme, stock, onDone }: { pages: StorePage[]; theme: StoreTheme; stock: Stock; onDone: () => void }) {
-  const starts = [{ slug: '', title: 'Blank', text: 'Start with nothing', show_title: true, sections: [] as HomeSection[] }, ...theme.pages];
+export function NewPage({ pages, theme, stock, onText, onDone }: { pages: StorePage[]; theme: StoreTheme; stock: Stock; /** Writes a page that is only text, with this title */ onText?: (title: string) => void; onDone: () => void }) {
+  const blank = { slug: '', title: 'Blank', text: 'Start with nothing', show_title: true, sections: [] as HomeSection[] };
+  const starts = [...(onText ? [{ ...blank, slug: TEXT, title: 'Text page', text: 'For policies and other long texts. Write it, or let the assistant write it' }] : []), blank, ...theme.pages];
   const router = useRouter();
   const client = useQueryClient();
   const [title, setTitle] = useState('');
@@ -802,6 +814,7 @@ export function NewPage({ pages, theme, stock, onDone }: { pages: StorePage[]; t
     const slug = toSlug(title);
     if (!slug) return setError('Use letters or numbers in the title');
     if (pages.some((p) => p.slug === slug)) return setError('A page with this title already exists');
+    if (start === TEXT && onText) return onText(title.trim());
     setBusy(true);
     const from = starts.find((p) => p.slug === start) ?? starts[0];
     try {
@@ -831,12 +844,12 @@ export function NewPage({ pages, theme, stock, onDone }: { pages: StorePage[]; t
           ))}
         </div>
       </fieldset>
-      <Check label="Link to it at the bottom of the store" hint="If you made your own footer menus, add the link there." checked={inFooter} onChange={setInFooter} />
+      {start !== TEXT && <Check label="Link to it at the bottom of the store" hint="If you made your own footer menus, add the link there." checked={inFooter} onChange={setInFooter} />}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Shoppers see it after you publish it.</p>
+        <p className="text-sm text-muted-foreground">{start === TEXT ? 'Shoppers see it when you save it.' : 'Shoppers see it after you publish it.'}</p>
         <Button type="submit" disabled={busy}>
-          {busy ? 'Making it...' : 'Make page'}
+          {busy ? 'Making it...' : start === TEXT ? 'Write the text' : 'Make page'}
         </Button>
       </div>
     </form>

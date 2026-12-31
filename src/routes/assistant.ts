@@ -2,7 +2,9 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { getDb } from '../db';
 import { ASSISTANT_KEY, CHOICES, SERVICES, SERVICE_IDS, hostedOffer, keyProblem, ownOffer, savedKeys, thinker, type AssistantKeys, type Said } from '../lib/assistant';
 import { GUIDE, perform, readAnswer, situation, type Known, type Place, type Work } from '../lib/assistant-steps';
+import { TEXT_GUIDE, readText, storeFacts } from '../lib/assistant-text';
 import { TEMPLATE_IDS } from '../lib/layouts';
+import { storeAddress } from '../lib/address';
 import { createRouter, jsonBody, jsonOk, secured } from '../lib/router';
 import { PageDesign } from '../lib/sections';
 import { Storefront, getSettings, writeConfig } from '../lib/settings';
@@ -77,6 +79,45 @@ assistant.openapi(
     const { [c.req.valid('param').service]: _, ...rest } = await savedKeys(db);
     await saveKeys(db, rest);
     return c.json(await status(db), 200);
+  }
+);
+
+assistant.openapi(
+  createRoute({
+    ...meta,
+    method: 'post',
+    path: '/text',
+    summary: 'Write the text of a page',
+    description: 'Answers with Markdown, and saves nothing. The name, contact details, delivery prices and return days of the store, the titles of its pages, and the text go to the model. Customers and orders do not.',
+    request: {
+      body: jsonBody(
+        z.object({
+          title: z.string().trim().min(1).max(120),
+          text: z.string().trim().max(50_000).default('').openapi({ description: 'What is there now, to change it' }),
+          request: z.string().trim().max(2000).default('').openapi({ description: 'What the owner wants. Without it, the page is written from its title' }),
+          model: z.enum(CHOICES).optional(),
+        })
+      ),
+    },
+    responses: jsonOk('The text'),
+  }),
+  async (c) => {
+    const db = getDb(c.var.db);
+    const { title, text, request, model } = c.req.valid('json');
+    const wish = request || (text ? 'Improve this page' : 'Write this page');
+    const think = await thinker(db, { request: `${wish}\n(The page is called "${title}")`, earlier_requests: [], pointing_at: '', page: 'a page of text' }, model);
+    const [settings, pages] = await Promise.all([getSettings(db, c.env.STORE_NAME), db.query<{ slug: string; title: string }>(`SELECT slug, title FROM pages WHERE published = 1 ORDER BY title LIMIT 40`)]);
+    const said: Said[] = [
+      { role: 'system', content: TEXT_GUIDE },
+      { role: 'user', content: `THE STORE\n${storeFacts(settings, pages, storeAddress(c, settings.storefront.url))}\n\nTHE PAGE\n${JSON.stringify({ title, text })}\n\nTHE OWNER ASKS\n${wish}` },
+    ];
+    for (let n = 0; n < 2; n++) {
+      const answer = await think(said);
+      const written = readText(answer.text);
+      if (written) return c.json({ text: written, model: answer.model, hosted: await db.assistant() }, 200);
+      said.push({ role: 'assistant', content: answer.text }, { role: 'user', content: 'The answer has to be one JSON object with "text". Send it again.' });
+    }
+    throw new ApiError('assistant_failed', 502, 'The assistant gave an answer that cannot be used. Try again');
   }
 );
 

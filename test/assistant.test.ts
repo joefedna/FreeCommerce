@@ -191,6 +191,20 @@ describe('the design assistant', () => {
     expect(next.data.changes).toEqual({ sections: [expect.objectContaining({ layout: 'arch', title: 'Our story' })] });
   });
 
+  it('writes the text of a page from what the store knows, and saves nothing', async () => {
+    await s.admin('PUT', '/v1/assistant', { service: 'openrouter', api_key: 'sk-test-model-key' });
+    const pages = (await s.admin('GET', '/v1/pages')).data;
+    answers('Here you are', { text: '## Returns\n\nWrite to [your email].' });
+    const { status, data } = await s.admin('POST', '/v1/assistant/text', { title: 'Returns', request: 'Seven days', model: 'haiku' });
+    expect(status, JSON.stringify(data)).toBe(200);
+    expect(data.text).toBe('## Returns\n\nWrite to [your email].');
+    expect(JSON.stringify(model.calls.at(-1)!.body)).toContain('Seven days');
+    expect((await s.admin('GET', '/v1/pages')).data).toEqual(pages);
+    expect((await s.shop('POST', '/v1/assistant/text', { title: 'Returns' })).status).toBe(403);
+    answers('no', 'no');
+    expect((await s.admin('POST', '/v1/assistant/text', { title: 'Returns', model: 'haiku' })).status).toBe(502);
+  });
+
   it('lets a decision model choose within one family, or the owner choose a model', async () => {
     const [sol, terra, luna] = ['openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'openai/gpt-6-luna'];
     const [opus, sonnet, haiku] = ['anthropic/claude-opus-5.6', 'anthropic/claude-sonnet-5.6', 'anthropic/claude-haiku-5.5'];

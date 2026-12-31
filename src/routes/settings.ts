@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { getDb } from '../db';
 import { authMiddleware, adminOnly, generateSecret } from '../middleware/auth';
 import { noteAddress, storeAddress } from '../lib/address';
-import { getDesign, publishDraft, saveDraft } from '../lib/design';
+import { changeLook, getDesign, publishDraft, saveDraft } from '../lib/design';
 import { stockOf } from '../lib/theme-store';
 import { StoreSettings, Storefront, getSettings, saveSettings } from '../lib/settings';
 import { ErrorResponse } from '../schemas';
@@ -63,6 +63,7 @@ app.openapi(update, async (c) => {
 // ============================================================
 
 const design = { tags: ['Settings'], security: secured };
+const Menus = Storefront.pick({ logo_url: true, logo_size: true, logo_size_phone: true, logo_tone: true, header_menu: true, footer_menus: true }).partial();
 
 app.openapi(
   createRoute({
@@ -95,6 +96,24 @@ app.openapi(
 app.openapi(
   createRoute({ ...design, method: 'post', path: '/design/publish', summary: 'Show the saved look to shoppers', responses: jsonOk('Draft') }),
   async (c) => c.json(await publishDraft(getDb(c.var.db), c.env.STORE_NAME), 200)
+);
+
+app.openapi(
+  createRoute({
+    ...design,
+    method: 'patch',
+    path: '/design/menus',
+    summary: 'Change the logo and menus for shoppers at once',
+    description: 'Send only what changes. The rest of a look that is not published yet stays unpublished.',
+    request: { body: jsonBody(Menus) },
+    responses: jsonOk('Draft'),
+  }),
+  async (c) => {
+    const db = getDb(c.var.db);
+    const menus = c.req.valid('json');
+    await changeLook(db, (look) => ({ ...look, ...menus }));
+    return c.json(await getDesign(db, c.env.STORE_NAME), 200);
+  }
 );
 
 // ============================================================
