@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { History, Plus, UserCog } from 'lucide-react';
-import { api, ROLES, type Role, type Staff as Person } from '@/lib/admin/api';
+import { api, ROLES, type Invited, type Role } from '@/lib/admin/api';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { dateTime } from '@/lib/format';
@@ -15,12 +15,12 @@ import { CopyField, Filter, Loading, Notice, PageHeader, Section, SelectField, S
 
 const VERBS: Record<string, string> = { POST: 'Added or ran', PUT: 'Saved', PATCH: 'Changed', DELETE: 'Deleted' };
 /** The code comes after the #, so that it does not end up in the logs of any server. */
-const inviteLink = (code: string) => `${location.origin}/admin/join#${code}`;
+const inviteLink = ({ staff, invite }: Invited) => `${location.origin}/admin/join${staff.joined ? '?reset=1' : ''}#${invite}`;
 
 export function Staff() {
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
-  const [invited, setInvited] = useState<{ staff: Person; invite: string } | null>(null);
+  const [invited, setInvited] = useState<Invited | null>(null);
   const staff = useQuery({ queryKey: ['staff'], queryFn: api.getStaff });
   const activity = useQuery({ queryKey: ['activity'], queryFn: api.getActivity });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['staff'] });
@@ -138,16 +138,18 @@ export function Staff() {
           }}
         />
       </Panel>
-      <Panel open={!!invited} onClose={() => setInvited(null)} title="Send this link">
+      <Panel open={!!invited} onClose={() => setInvited(null)} title={invited?.emailed ? 'Link sent' : 'Send this link'}>
         {invited && (
           <div className="space-y-4">
             <p>
-              Send this to {invited.staff.name} yourself. It works once, for 7 days, and is not shown again. Anyone who has
-              it can choose the password.
+              {invited.emailed
+                ? `We emailed a link to ${invited.staff.email}. If it does not arrive, send this one yourself: it is the same.`
+                : `Send this to ${invited.staff.name} yourself.`}{' '}
+              It works once, for 7 days, and is not shown again. Anyone who has it can choose the password.
             </p>
-            <CopyField label="Invitation link" value={inviteLink(invited.invite)} />
+            <CopyField label={invited.staff.joined ? 'Link for a new password' : 'Invitation link'} value={inviteLink(invited)} />
             <Button asChild variant="outline">
-              <a href={whatsappUrl(null, `Open this link to choose your password: ${inviteLink(invited.invite)}\n\nAfter that, you sign in with ${invited.staff.email}.`)} target="_blank" rel="noopener noreferrer">
+              <a href={whatsappUrl(null, `Open this link to choose your password: ${inviteLink(invited)}\n\nAfter that, you sign in with ${invited.staff.email}.`)} target="_blank" rel="noopener noreferrer">
                 Send on WhatsApp
               </a>
             </Button>
@@ -158,7 +160,7 @@ export function Staff() {
   );
 }
 
-function InviteForm({ onDone }: { onDone: (result: { staff: Person; invite: string }) => void }) {
+function InviteForm({ onDone }: { onDone: (result: Invited) => void }) {
   const [form, setForm] = useState({ name: '', email: '', role: 'orders' as Role });
   const save = useMutation({ mutationFn: () => api.inviteStaff(form), onSuccess: onDone });
   return (

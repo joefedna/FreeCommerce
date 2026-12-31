@@ -5,42 +5,35 @@ import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { api, type EmailSetup, type StoreSettings } from '@/lib/admin/api';
+import { api, type StoreSettings } from '@/lib/admin/api';
 import { INDIAN_STATES } from '@/src/lib/india';
-import { mailerInfo, type Credentials } from '@/src/lib/mailers';
 import { ApiKeysCard } from './api-keys';
 import { AssistantCard } from './assistant-setup';
-import { CourierForm, Upgrade, WhatsAppForm } from './connections';
+import { CourierForm } from './connections';
 import { Button } from '@/components/ui/button';
-import { ask } from './ask';
-import { MailerFields, MailerSelect } from './mailer-fields';
 import { Check, CheckList, Loading, More, Notice, PageHeader, Section, SelectField, TAB_LIST, TextArea, TextField, pinList, toPaise, toRupees } from './ui';
 
+const TABS = { store: 'Store', couriers: 'Couriers', assistant: 'Assistant', keys: 'API keys' };
+
 export function Settings() {
-  const tab = useSearchParams().get('tab') === 'notifications' ? 'notifications' : 'store';
+  const asked = useSearchParams().get('tab') ?? '';
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.getSettings() });
-  const email = useQuery({ queryKey: ['email'], queryFn: () => api.getEmail() });
-  const error = settings.error ?? email.error;
-  if (error) return <Notice tone="error">{error.message}</Notice>;
-  if (!settings.data || !email.data) return <Loading />;
+  if (settings.error) return <Notice tone="error">{settings.error.message}</Notice>;
+  if (!settings.data) return <Loading />;
   return (
     <div>
       <PageHeader title="Settings" />
       {/* Kept open behind the scenes, so that switching tabs does not lose what was typed. */}
-      <Tabs defaultValue={tab} className="gap-5 [&_[role=tabpanel][data-state=inactive]]:hidden">
+      <Tabs defaultValue={asked in TABS ? asked : 'store'} className="gap-5 [&_[role=tabpanel][data-state=inactive]]:hidden">
         <TabsList className={TAB_LIST}>
-          <TabsTrigger value="store">Store</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="couriers">Couriers</TabsTrigger>
-          <TabsTrigger value="assistant">Assistant</TabsTrigger>
-          <TabsTrigger value="keys">API keys</TabsTrigger>
+          {Object.entries(TABS).map(([id, name]) => (
+            <TabsTrigger key={id} value={id}>
+              {name}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="store" forceMount>
-          <SettingsForm initial={settings.data} emailReady={email.data.configured} />
-        </TabsContent>
-        <TabsContent value="notifications" forceMount className="space-y-5">
-          <EmailForm key={String(email.data.configured)} initial={email.data} />
-          <WhatsAppForm />
+          <SettingsForm initial={settings.data} />
         </TabsContent>
         <TabsContent value="couriers" forceMount>
           <CourierForm />
@@ -56,7 +49,7 @@ export function Settings() {
   );
 }
 
-function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailReady: boolean }) {
+function SettingsForm({ initial }: { initial: StoreSettings }) {
   const queryClient = useQueryClient();
   // Money is edited in rupees as text, so a half-typed number is not rewritten.
   const [form, setForm] = useState({
@@ -65,7 +58,6 @@ function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailRe
     blockedPins: initial.blocked_pins.join(', '),
     returns: initial.returns.enabled,
     returnDays: String(initial.returns.days),
-    reminders: initial.abandoned_cart_emails,
     ...initial.business,
   });
   const [rates, setRates] = useState(() =>
@@ -80,11 +72,12 @@ function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailRe
 
   const save = useMutation({
     mutationFn: async () => {
-      // The Design and Payments pages may have saved since this one was opened.
-      const { storefront, cod } = await api.getSettings();
+      // The Design, Payments and Notifications pages may have saved since this one was opened.
+      const { storefront, cod, abandoned_cart_emails } = await api.getSettings();
       return api.saveSettings({
         storefront,
         cod,
+        abandoned_cart_emails,
         store_name: form.name,
         gst_rate_percent: Number(form.gst),
         shipping_rates: rates.map(({ rupees, freeAbove, stepRupees, pinText, ...r }) => ({
@@ -103,7 +96,6 @@ function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailRe
           state: form.state || null,
           invoice_prefix: form.invoice_prefix,
         },
-        abandoned_cart_emails: form.reminders,
       });
     },
     onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
@@ -317,20 +309,6 @@ function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailRe
         </div>
       </Section>
 
-      <Section title="Abandoned checkouts">
-        <Check
-          label="Email customers who leave without paying"
-          hint={
-            emailReady
-              ? 'One email, about an hour after they leave. Mention it in your privacy policy.'
-              : 'Set up email under Notifications first. One email, about an hour after they leave.'
-          }
-          disabled={!emailReady && !form.reminders}
-          checked={form.reminders}
-          onChange={(reminders) => set({ reminders })}
-        />
-      </Section>
-
       <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-x-4 border-t bg-background px-1 py-3">
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? 'Saving...' : 'Save settings'}
@@ -339,146 +317,5 @@ function SettingsForm({ initial, emailReady }: { initial: StoreSettings; emailRe
         {save.isSuccess && <Notice tone="success">Settings saved.</Notice>}
       </div>
     </form>
-  );
-}
-
-const EMAIL_LINK = 'underline underline-offset-4';
-
-function EmailForm({ initial }: { initial: EmailSetup }) {
-  const queryClient = useQueryClient();
-  const { hosted } = initial;
-  const [provider, setProvider] = useState(initial.provider ?? ((hosted ? hosted.included : initial.cloudflare) ? 'cloudflare' : 'gmail'));
-  const ownAddress = provider !== 'cloudflare' && mailerInfo(provider).ownAddress;
-  const byHost = hosted !== null && provider === 'cloudflare';
-  const [values, setValues] = useState<Credentials>({});
-  // The address of whoever hosts the store is not the owner's to use elsewhere.
-  const [from, setFrom] = useState(hosted && initial.provider === 'cloudflare' ? '' : (initial.from ?? ''));
-  const [owner, setOwner] = useState(initial.owner_email ?? '');
-  const [replyTo, setReplyTo] = useState(initial.reply_to ?? '');
-  const [testTo, setTestTo] = useState(initial.owner_email ?? '');
-  const refresh = (data: EmailSetup) => queryClient.setQueryData(['email'], data);
-
-  const save = useMutation({
-    mutationFn: () =>
-      api.saveEmail({
-        provider,
-        from: ownAddress || byHost ? undefined : from,
-        credentials: provider === 'cloudflare' ? undefined : values,
-        owner_email: owner || null,
-        reply_to: replyTo || null,
-      }),
-    onSuccess: (data) => {
-      setValues({});
-      refresh(data);
-    },
-  });
-  const remove = useMutation({ mutationFn: () => api.removeEmail(), onSuccess: refresh });
-  const test = useMutation({ mutationFn: () => api.testEmail(testTo) });
-  const failed = save.error ?? remove.error ?? test.error;
-
-  return (
-    <Section title="Email notifications">
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          test.reset();
-          save.mutate();
-        }}
-      >
-        <p className="text-muted-foreground">Sends order updates, and codes for customers to sign in. Without it, you can send a sign-in link from the page of a customer.</p>
-        <MailerSelect
-          value={provider}
-          cloudflare={initial.cloudflare}
-          hosted={hosted}
-          onChange={(chosen) => {
-            setProvider(chosen);
-            setValues({});
-          }}
-        />
-        {hosted && !hosted.included && (
-          <Upgrade {...hosted}>{`With ${hosted.plan}, ${hosted.name} sends your email and there is nothing to set up. Your own email service is free on every plan.`}</Upgrade>
-        )}
-        {byHost ? (
-          <p className="text-muted-foreground">{`${hosted.name} sends your email, under the name of your store. There is nothing to set up.`}</p>
-        ) : provider === 'cloudflare' ? (
-          <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-            <li>
-              In Cloudflare, open{' '}
-              <a href="https://dash.cloudflare.com/?to=/:account/email-service/sending" target="_blank" rel="noopener noreferrer" className={EMAIL_LINK}>
-                Email Sending
-              </a>
-              , choose Onboard Domain and select your domain. Cloudflare adds the DNS records.
-            </li>
-            <li>
-              To email customers, your account needs the{' '}
-              <a href="https://developers.cloudflare.com/email-service/platform/pricing/" target="_blank" rel="noopener noreferrer" className={EMAIL_LINK}>
-                Workers Paid plan
-              </a>
-              . The free plan only sends to addresses that you verified.
-            </li>
-            <li>Enter an address on that domain below, save, and send yourself a test.</li>
-          </ol>
-        ) : (
-          <MailerFields key={provider} id={provider} saved={initial.credentials[provider]} values={values} onChange={setValues} />
-        )}
-        {!ownAddress && !byHost && (
-          <TextField
-            label="Send from"
-            required
-            placeholder="My Store <orders@mystore.in>"
-            hint="Must be on the domain you set up."
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        )}
-        <div className="grid sm:grid-cols-2 gap-4">
-          <TextField
-            label="Send replies to (optional)"
-            type="email"
-            placeholder="help@mystore.in"
-            hint="Customers see this address when they reply."
-            value={replyTo}
-            onChange={(e) => setReplyTo(e.target.value)}
-          />
-          <TextField
-            label="Tell me about new orders (optional)"
-            type="email"
-            placeholder="you@mystore.in"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-          />
-        </div>
-        {failed && <Notice tone="error">{failed.message}</Notice>}
-        {save.isSuccess && !test.isSuccess && <Notice tone="success">{initial.configured ? 'Saved. Send yourself a test.' : 'Saved.'}</Notice>}
-        {test.isSuccess && (
-          <Notice tone="success">
-            {test.data.simulated ? 'It works, but was not delivered. On your computer, Cloudflare email is only written to the terminal.' : 'Sent. Check your inbox.'}
-          </Notice>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Saving...' : 'Save'}
-          </Button>
-          {initial.configured && !hosted?.included && (
-            <Button type="button" variant="destructive" onClick={async () => {
-                if (await ask({ title: 'Stop sending email?', text: 'Customers get no order updates, and need a sign-in link from you to open their account.', action: 'Turn off', danger: true })) remove.mutate();
-              }}>
-              Turn off
-            </Button>
-          )}
-        </div>
-        {initial.configured && (
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <TextField label="Send a test to" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
-            </div>
-            <Button type="button" variant="outline" disabled={!testTo || test.isPending} onClick={() => test.mutate()}>
-              {test.isPending ? 'Sending...' : 'Send test'}
-            </Button>
-          </div>
-        )}
-      </form>
-    </Section>
   );
 }

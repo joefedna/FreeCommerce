@@ -43,7 +43,7 @@ You need:
 3. When it is deployed, open your new address. It takes you to `/setup`, which asks for the setup code, the name of your store, your email and password, and then how customers reach you and how you sell. After that the dashboard opens, and `/setup` leads there from then on.
 4. Your store is already filled: a home page with slides, eight sample products in three collections, a footer, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do, and removes the sample products and collections with one button. Samples carry a badge until you change them. The Products, Collections and Build pages each have a button that removes theirs.
 5. On **Payments**, choose a gateway, enter its keys and follow the webhook steps on the page.
-6. On **Settings > Notifications**, set up [email](#email), so that customers get order updates and can sign in.
+6. On **Notifications**, set up [email](#email), so that customers get order updates and can sign in.
 
 The sample pages about returns, privacy and terms follow what you enter at `/setup`. Read them before you open: they are a start, not legal advice. The sample photos were made for this project, and you may keep using them.
 
@@ -72,7 +72,7 @@ Know this before you choose it:
 
 - Cloudflare calls the parts of workerd that keep files, serve the pages and run timed jobs **experimental**. An update can change them, so the version is fixed in `package.json`. Test a new one on a copy of your data
 - The store runs in one place, on one volume. It is offline for some seconds during each deploy (about 7 in our test), and you cannot add replicas
-- Cloudflare email only works on Cloudflare, so email goes through [another service](#email), such as your Gmail, Resend, ZeptoMail or Amazon SES. Set it up at `/setup` or later on **Settings > Notifications**. Until then you send order updates and sign-in links [yourself](#without-email)
+- Cloudflare email only works on Cloudflare, so email goes through [another service](#email), such as your Gmail, Resend, ZeptoMail or Amazon SES. Set it up at `/setup` or later on the **Notifications** page. Until then you send order updates and sign-in links [yourself](#without-email)
 - Backups are up to you. Turn them on before you take orders
 
 ### Railway
@@ -254,7 +254,7 @@ Order updates, sign-in codes and checkout reminders are sent through [Cloudflare
 1. **Choose the domain to send from.** Open **Compute > Email Service > Email Sending**, choose **Onboard Domain** and select your domain. It must use Cloudflare's DNS, and Cloudflare adds the records itself. From the command line: `npx wrangler email sending enable mystore.in`
 2. **Change to the Workers Paid plan** to email customers. It includes 3,000 emails a month, then costs $0.35 per 1,000 ([pricing](https://developers.cloudflare.com/email-service/platform/pricing/)). The free plan only sends to addresses that you verified in your account.
 
-Then open **Settings > Notifications**, enter an address on that domain, save, and send yourself a test. New Cloudflare accounts have a daily limit that grows with use.
+Then open **Notifications > Email service**, enter an address on that domain, save, and send yourself a test. New Cloudflare accounts have a daily limit that grows with use.
 
 You can choose another service on the same page, for example on the free plan. On Railway or your own server you need one of these.
 
@@ -275,11 +275,17 @@ You can choose another service on the same page, for example on the free plan. O
 
 Verify your domain at the service first, and send yourself a test after you save. To add a service, describe it in `src/lib/mailers.ts` and `src/lib/mail-send.ts`.
 
+### Choose what is sent
+
+The **Notifications** page lists every email, and each has its own switch: staff invitations and password resets, customers' sign-in codes, each step of an order, refunds and returns, gift cards, bills, abandoned checkouts, and the news that goes to you. All of them stay off until you set up email. After that they are on, except the one about abandoned checkouts.
+
+With email set up, **Forgot password** on the sign-in page of the dashboard sends a link that works for an hour. An invitation is emailed too, and you still see its link in case it does not arrive.
+
 ### Without email
 
 The store works without email, and you send what matters yourself:
 
-- **Staff**: inviting someone, and **Reset password** on the Staff page, make a link that you send them. This never uses email
+- **Staff**: inviting someone, and **Reset password** on the Staff page, make a link that you send them. If you forget your own password, use the setup code
 - **Customers**: open the customer in the dashboard and press **Make a link** under **Sign-in link**. It works once, for 48 hours. Whoever opens it sees the orders and addresses of that customer, so only send it to a number or address you know is theirs. The number on an order can be typed by anyone. The account page of the store tells customers to ask you for a link, on WhatsApp if your store shows a number
 - **Order updates**: an online order has a link that opens WhatsApp with the news typed in. Customers can also follow an order at `/track` with its number and their email address
 
@@ -647,6 +653,7 @@ GET    /v1/settings
 PUT    /v1/settings
 GET    /v1/settings/email
 PUT    /v1/settings/email                    # Who sends email, their key, and the sender
+PUT    /v1/settings/email/{id}               # {"on": false} turns one email off, such as order_shipped
 POST   /v1/settings/email/test
 GET    /v1/analytics?days=30                 # sales, orders and best sellers
 ```

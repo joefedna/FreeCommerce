@@ -55,9 +55,9 @@ app.openapi(
   async (c) => {
     const { email } = c.req.valid('json');
     const db = getDb(c.var.db);
-    const config = await getEmailConfig(db);
+    const config = await getEmailConfig(db, 'customer_code');
     if (!config && !isLocal(c)) {
-      throw ApiError.invalidRequest('Signing in is not available: this store has not set up email. Ask the store for a sign-in link.');
+      throw ApiError.invalidRequest('Signing in is not available: this store does not email sign-in codes. Ask the store for a sign-in link.');
     }
 
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
@@ -84,6 +84,7 @@ app.openapi(
 
     const { store_name } = await getSettings(db);
     const sent = await sendEmail(db, {
+      id: 'customer_code',
       to: email,
       subject: `${code} is your ${store_name} sign-in code`,
       html: emailLayout(
@@ -334,11 +335,12 @@ app.openapi(
       `INSERT INTO returns (id, order_id, items, reason, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [row.id, order.id, row.items, reason, note, row.created_at, row.created_at]
     );
-    const owner = (await getEmailConfig(db))?.owner_email;
+    const owner = (await getEmailConfig(db, 'owner_return'))?.owner_email;
     if (owner) {
       const title = `Return requested for order ${order.number}`;
       c.executionCtx.waitUntil(
         sendEmail(db, {
+          id: 'owner_return',
           to: owner,
           subject: title,
           html: emailLayout(

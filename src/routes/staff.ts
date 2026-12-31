@@ -1,15 +1,21 @@
 import { createRoute, z } from '@hono/zod-openapi';
+import type { Context } from 'hono';
 import { getDb, type Database } from '../db';
 import { adminOnly, authMiddleware, generateSecret, hashKey } from '../middleware/auth';
+import { emailLayout, getEmailConfig, sendEmail } from '../lib/email';
 import { createRouter, jsonBody, jsonOk, pathParam, secured } from '../lib/router';
-import { isPending } from '../lib/settings';
+import { getSettings, isPending } from '../lib/settings';
 import { checkPassword, hashPassword, ROLES } from '../lib/staff';
-import { ApiError, now, uuid } from '../types';
+import { escapeHtml } from '../lib/text';
+import { ApiError, now, publicOrigin, uuid, type HonoEnv } from '../types';
 
 const SESSION_DAYS = 14;
 const INVITE_DAYS = 7;
 const MAX_FAILURES = 10;
 const LOCK_MINUTES = 15;
+const RESET_MINUTES = 60;
+/** How long someone waits before they can ask for another link. */
+const RESET_PAUSE = 5;
 
 const app = createRouter();
 const tags = ['Staff'];
@@ -49,6 +55,27 @@ export async function startSession(db: Database, person: any, posOnly = false) {
     { sql: `DELETE FROM staff_sessions WHERE expires_at < ?`, params: [now()] },
   ]);
   return { token, expires_at, staff: format({ ...person, last_login_at: now() }) };
+}
+
+/** The code comes after the #, so that it does not end up in the logs of any server. */
+async function sendLink(db: Database, id: 'team_invite' | 'team_reset', to: string, link: string, time: string): Promise<boolean> {
+  const { store_name } = await getSettings(db);
+  const [title, text, button, note] =
+    id === 'team_invite'
+      ? [`Join ${store_name}`, `You are invited to work on the store ${store_name}. Choose a password to start. After that, you sign in with it and this email address.`, 'Choose a password', 'If you do not know this store, ignore this email.']
+      : [`Choose a new password for ${store_name}`, `Someone asked for a new password for your account at ${store_name}.`, 'Choose a new password', 'If it was not you, ignore this email. Your password stays as it is.'];
+  return sendEmail(db, {
+    id,
+    to,
+    subject: title,
+    html: emailLayout(
+      store_name,
+      title,
+      `<p>${escapeHtml(text)}</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#1c1917;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${button}</a></p>
+<p style="color:#57534e">The link works once, for ${time}. ${note}</p>`
+    ),
+  });
 }
 
 // ------------------------------------------------------------
@@ -96,17 +123,18 @@ app.openapi(
   }),
   async (c) => {
     const { invite, password } = c.req.valid('json');
+    const hash = await hashKey(invite);
     const db = getDb(c.var.db);
     const [person] = await db.query<any>(
-      `SELECT * FROM staff WHERE invite_hash = ? AND invite_expires_at > ?`,
-      [await hashKey(invite), now()]
+      `SELECT * FROM staff WHERE (invite_hash = ? AND invite_expires_at > ?) OR (reset_hash = ? AND reset_expires_at > ?)`,
+      [hash, now(), hash, now()]
     );
     if (!person) throw ApiError.invalidRequest('This invitation has expired or was used. Ask for a new one.');
     const password_hash = await hashPassword(password);
     const { failed } = await db.batch([
       {
-        sql: `UPDATE staff SET password_hash = ?, invite_hash = NULL WHERE id = ? AND invite_hash = ?`,
-        params: [password_hash, person.id, person.invite_hash],
+        sql: `UPDATE staff SET password_hash = ?, invite_hash = NULL, reset_hash = NULL WHERE id = ? AND (invite_hash = ? OR reset_hash = ?)`,
+        params: [password_hash, person.id, hash, hash],
         mustChange: true,
       },
       // An invitation also resets a password, so older sessions end.
@@ -114,6 +142,38 @@ app.openapi(
     ]);
     if (failed !== null) throw ApiError.invalidRequest('This invitation has expired or was used. Ask for a new one.');
     return c.json(await startSession(db, { ...person, password_hash }), 200);
+  }
+);
+
+app.openapi(
+  createRoute({
+    tags,
+    method: 'post',
+    path: '/forgot',
+    summary: 'Email a link to choose a new password',
+    description: 'The answer is the same for an address that nobody here has.',
+    request: { body: jsonBody(z.object({ email: z.string().trim().toLowerCase().email().max(200) })) },
+    responses: jsonOk('Asked for'),
+  }),
+  async (c) => {
+    const { email } = c.req.valid('json');
+    const db = getDb(c.var.db);
+    if (!(await getEmailConfig(db, 'team_reset'))) {
+      throw ApiError.invalidRequest('This store does not email links for a new password. Ask an admin for one.');
+    }
+    const code = generateSecret();
+    // Nobody can fill someone's inbox: the next link has to wait.
+    const { changes } = await db.run(
+      `UPDATE staff SET reset_hash = ?, reset_expires_at = ? WHERE email = ? AND (reset_hash IS NULL OR reset_expires_at < ?)`,
+      [await hashKey(code), later(RESET_MINUTES), email, later(RESET_MINUTES - RESET_PAUSE)]
+    );
+    // Not waited for, because the time it takes would tell who works here.
+    if (changes) {
+      c.executionCtx.waitUntil(
+        sendLink(db, 'team_reset', email, `${publicOrigin(c)}/admin/join?reset=1#${code}`, `${RESET_MINUTES} minutes`)
+      );
+    }
+    return c.json({ ok: true as const }, 200);
   }
 );
 
@@ -189,6 +249,12 @@ async function invite(db: Database, id: string) {
   return code;
 }
 
+/** The link is also given to whoever made it, for when the email does not arrive. */
+const mailInvite = (c: Context<HonoEnv>, person: any, code: string) =>
+  person.password_hash
+    ? sendLink(getDb(c.var.db), 'team_reset', person.email, `${publicOrigin(c)}/admin/join?reset=1#${code}`, `${INVITE_DAYS} days`)
+    : sendLink(getDb(c.var.db), 'team_invite', person.email, `${publicOrigin(c)}/admin/join#${code}`, `${INVITE_DAYS} days`);
+
 app.openapi(
   createRoute({
     ...meta,
@@ -204,7 +270,7 @@ app.openapi(
         })
       ),
     },
-    responses: jsonOk('The person and a single-use invitation code, shown once. It works for 7 days'),
+    responses: jsonOk('The person, a single-use invitation code, shown once, and whether it was emailed to them. It works for 7 days'),
   }),
   async (c) => {
     const { email, name, role } = c.req.valid('json');
@@ -216,7 +282,8 @@ app.openapi(
     );
     if (!changes) throw ApiError.conflict('Someone with that email already works here');
     const code = await invite(db, id);
-    return c.json({ staff: format(await find(db, id)), invite: code }, 200);
+    const person = await find(db, id);
+    return c.json({ staff: format(person), invite: code, emailed: await mailInvite(c, person, code) }, 200);
   }
 );
 
@@ -233,7 +300,8 @@ app.openapi(
   async (c) => {
     const db = getDb(c.var.db);
     const person = await find(db, c.req.valid('param').id);
-    return c.json({ staff: format(person), invite: await invite(db, person.id) }, 200);
+    const code = await invite(db, person.id);
+    return c.json({ staff: format(person), invite: code, emailed: await mailInvite(c, person, code) }, 200);
   }
 );
 

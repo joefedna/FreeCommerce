@@ -93,6 +93,7 @@ app.openapi(
       const { store_name } = await getSettings(db, c.env.STORE_NAME);
       const title = `A ${formatInr(amount_cents)} gift card from ${store_name}`;
       emailed = await sendEmail(db, {
+        id: 'gift_card',
         to: email,
         subject: title,
         html: emailLayout(

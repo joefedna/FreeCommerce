@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { api, type SetupStatus } from '@/lib/admin/api';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,12 +14,14 @@ type LoginProps = {
   joining: boolean;
 };
 
-type Mode = 'email' | 'key' | 'join' | 'recover';
+type Mode = 'email' | 'key' | 'join' | 'reset' | 'forgot' | 'recover';
 
 const TEXT: Record<Mode, { title: string; text: string; button: string }> = {
   email: { title: 'Sign in to your store', text: 'Use your email address and password.', button: 'Sign in' },
   key: { title: 'Sign in to your store', text: 'Use an admin key of the store.', button: 'Sign in' },
   join: { title: 'Join the store', text: 'Choose a password. You will sign in with it and your email address.', button: 'Join' },
+  reset: { title: 'Choose a new password', text: 'You will be signed out everywhere else.', button: 'Save and sign in' },
+  forgot: { title: 'Forgot your password?', text: 'Enter the email address that you sign in with, and we send a link to choose a new one.', button: 'Send link' },
   recover: {
     title: 'Choose a new password',
     text: 'If this is your store, use its setup code. If you work here, ask an admin for a new invitation instead.',
@@ -27,7 +30,8 @@ const TEXT: Record<Mode, { title: string; text: string; button: string }> = {
 };
 
 export function Login({ onSignIn, joining }: LoginProps) {
-  const [mode, setMode] = useState<Mode>(joining ? 'join' : 'email');
+  const reset = useSearchParams().has('reset');
+  const [mode, setMode] = useState<Mode>(joining ? (reset ? 'reset' : 'join') : 'email');
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [checking, setChecking] = useState(!joining);
   const [form, setForm] = useState({
@@ -38,6 +42,8 @@ export function Login({ onSignIn, joining }: LoginProps) {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  /** Where a link for a new password went, if someone there works here. */
+  const [sentTo, setSentTo] = useState('');
   const field = (key: keyof typeof form) => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value })),
@@ -57,6 +63,7 @@ export function Login({ onSignIn, joining }: LoginProps) {
 
   const change = (next: Mode) => {
     setMode(next);
+    setSentTo('');
     setError('');
   };
 
@@ -66,9 +73,14 @@ export function Login({ onSignIn, joining }: LoginProps) {
     setLoading(true);
     const { email, password, setup_code } = form;
     try {
+      if (mode === 'forgot') {
+        await api.forgot(email);
+        setSentTo(email);
+        return setLoading(false);
+      }
       await onSignIn(async () => {
         if (mode === 'key') return form.key.trim();
-        if (mode === 'join') return (await api.join(location.hash.slice(1), password)).token;
+        if (mode === 'join' || mode === 'reset') return (await api.join(location.hash.slice(1), password)).token;
         if (mode === 'recover') return (await api.recover({ setup_code, email, password })).token;
         return (await api.login(email, password)).token;
       });
@@ -78,7 +90,7 @@ export function Login({ onSignIn, joining }: LoginProps) {
     }
   };
 
-  const choosing = mode === 'join' || mode === 'recover';
+  const choosing = mode === 'join' || mode === 'reset' || mode === 'recover';
   const askCode = mode === 'recover';
   const blocked = askCode && status && !status.has_code;
   const { title, text, button } = TEXT[mode];
@@ -91,7 +103,11 @@ export function Login({ onSignIn, joining }: LoginProps) {
         ) : (
           <>
             <h1 className="mb-1.5 text-xl font-semibold">{title}</h1>
-            {blocked ? (
+            {sentTo ? (
+              <p role="status" className="text-muted-foreground">
+                {`If ${sentTo} belongs to someone who works here, a link is on its way. It works for an hour. Look in the spam folder too.`}
+              </p>
+            ) : blocked ? (
               <SetupCodeHelp server={status.server} onCheck={check} />
             ) : (
               <>
@@ -109,14 +125,14 @@ export function Login({ onSignIn, joining }: LoginProps) {
                       {...field('setup_code')}
                     />
                   )}
-                  {mode !== 'key' && mode !== 'join' && (
+                  {mode !== 'key' && mode !== 'join' && mode !== 'reset' && (
                     <TextField label="Email" type="email" autoComplete="username" required {...field('email')} />
                   )}
                   {mode === 'key' ? (
                     <TextField label="Admin key" type="password" autoComplete="off" placeholder="sk_..." required {...field('key')} />
-                  ) : (
+                  ) : mode === 'forgot' ? null : (
                     <TextField
-                      label={mode === 'recover' ? 'New password' : 'Password'}
+                      label={mode === 'recover' || mode === 'reset' ? 'New password' : 'Password'}
                       type="password"
                       autoComplete={choosing ? 'new-password' : 'current-password'}
                       minLength={choosing ? 10 : undefined}
@@ -132,16 +148,17 @@ export function Login({ onSignIn, joining }: LoginProps) {
                 </form>
               </>
             )}
-            {mode !== 'join' && (
+            {mode !== 'join' && mode !== 'reset' && (
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
                 {mode === 'email' ? (
                   <>
-                    {status?.account_url ? (
+                    {status?.account_url && (
                       <a className="font-medium underline-offset-4 hover:underline" href={status.account_url}>
                         Store owner sign in
                       </a>
-                    ) : (
-                      <Button type="button" variant="link" className="h-auto p-0" onClick={() => change('recover')}>
+                    )}
+                    {(status?.reset_by_email || !status?.account_url) && (
+                      <Button type="button" variant="link" className="h-auto p-0" onClick={() => change(status?.reset_by_email ? 'forgot' : 'recover')}>
                         Forgot password
                       </Button>
                     )}
@@ -150,9 +167,16 @@ export function Login({ onSignIn, joining }: LoginProps) {
                     </Button>
                   </>
                 ) : (
-                  <Button type="button" variant="link" className="h-auto p-0" onClick={() => change('email')}>
-                    Sign in with email
-                  </Button>
+                  <>
+                    <Button type="button" variant="link" className="h-auto p-0" onClick={() => change('email')}>
+                      Sign in with email
+                    </Button>
+                    {mode === 'forgot' && !status?.account_url && (
+                      <Button type="button" variant="link" className="h-auto p-0" onClick={() => change('recover')}>
+                        Use the setup code
+                      </Button>
+                    )}
+                  </>
                 )}
               </div>
             )}

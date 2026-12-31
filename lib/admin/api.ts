@@ -3,6 +3,7 @@ import type { Sort } from '@/src/lib/catalog';
 import type { Rules } from '@/src/lib/collections';
 import type { Assistant, Choice, Offer, ServiceId } from '@/src/lib/assistant';
 import type { Included } from '@/src/lib/host';
+import type { EmailId } from '@/src/lib/emails';
 import type { Credentials, MailerId } from '@/src/lib/mailers';
 import type { Messenger } from '@/src/lib/whatsapp';
 import type { Theme } from '@/src/lib/theme-file';
@@ -205,7 +206,7 @@ export const ROLES = {
   store_staff: { name: 'Store staff', can: 'Only the point of sale: sells at your prices, with offers and discount codes, and counts the cash. No returns or reports' },
 } as const;
 export type Role = keyof typeof ROLES;
-export type SetupStatus = { ready: boolean; done: boolean; needs_code: boolean; has_code: boolean; server: boolean; account_url: string | null };
+export type SetupStatus = { ready: boolean; done: boolean; needs_code: boolean; has_code: boolean; server: boolean; account_url: string | null; /** Whether staff can get a link for a new password by email */ reset_by_email: boolean };
 /** What the last steps of the setup ask. What is left out stays as it is. */
 export type SetupAnswers = Partial<{
   store_name: string;
@@ -225,7 +226,8 @@ export type SetupAnswers = Partial<{
 }>;
 /** The samples of a new store that nobody has changed yet */
 export type Samples = { products: string[]; collections: string[]; /** Their addresses */ pages: string[]; /** Whether the home page still opens with the sample banner */ home: boolean };
-export type Checklist = { setup: boolean; own_products: number; payments: boolean; online_payments: boolean; email: boolean; hosted: boolean };
+export type Checklist = { setup: boolean; own_products: number; payments: boolean; online_payments: boolean; email: boolean; /** Whoever hosts the store sends sign-in codes and nothing else */ basic_email: boolean; hosted: boolean };
+export type Invited = { staff: Staff; invite: string; /** Whether the link went to them by email */ emailed: boolean };
 export type Staff = {
   id: string;
   email: string;
@@ -404,6 +406,10 @@ export type EmailSetup = {
   cloudflare: boolean;
   /** Set when whoever hosts the store can send its email. Their provider is "cloudflare". */
   hosted: Included | null;
+  /** They send only the emails that people need to get into their account. */
+  basic_only: boolean;
+  /** Null: the store cannot send it. */
+  emails: Record<EmailId, boolean | null>;
 };
 
 export type Category = {
@@ -998,6 +1004,10 @@ export const api = {
     return request<EmailSetup>('/v1/settings/email', { method: 'PUT', body: JSON.stringify(data) });
   },
 
+  async switchEmail(id: EmailId, on: boolean) {
+    return request<EmailSetup>(`/v1/settings/email/${id}`, { method: 'PUT', body: JSON.stringify({ on }) });
+  },
+
   async removeEmail() {
     return request<EmailSetup>('/v1/settings/email', { method: 'DELETE' });
   },
@@ -1010,6 +1020,7 @@ export const api = {
   me: () => request<{ staff: Staff | null; role: Role; plan: Plan | null; setup_pending: boolean; pos_only: boolean }>('/v1/staff/me'),
   login: (email: string, password: string) => send<{ token: string }>('POST', '/v1/staff/login', { email, password }),
   join: (invite: string, password: string) => send<{ token: string }>('POST', '/v1/staff/join', { invite, password }),
+  forgot: (email: string) => send('POST', '/v1/staff/forgot', { email }),
   logout: () => send('POST', '/v1/staff/logout'),
   getSetup: async (): Promise<SetupStatus> => {
     const res = await fetch('/v1/setup');
@@ -1032,8 +1043,8 @@ export const api = {
   getActivity: () =>
     request<{ items: Array<{ actor: string; method: string; path: string; created_at: string }> }>('/v1/staff/activity'),
   inviteStaff: (data: { email: string; name: string; role: Role }) =>
-    send<{ staff: Staff; invite: string }>('POST', '/v1/staff', data),
-  reinviteStaff: (id: string) => send<{ staff: Staff; invite: string }>('POST', `/v1/staff/${id}/invite`),
+    send<Invited>('POST', '/v1/staff', data),
+  reinviteStaff: (id: string) => send<Invited>('POST', `/v1/staff/${id}/invite`),
   updateStaff: (id: string, data: { name?: string; role?: Role }) => send<Staff>('PATCH', `/v1/staff/${id}`, data),
   removeStaff: (id: string) => send('DELETE', `/v1/staff/${id}`),
 

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SETUP_CODE, createStore, type Store } from './harness';
 
 let s: Store;
@@ -11,7 +11,7 @@ const owner = (changes: object = {}) => s.call('POST', '/v1/setup/owner', { setu
 describe('setting up a new store', () => {
   it('needs the setup code on the internet', async () => {
     s = await createStore({ fresh: true });
-    expect((await s.call('GET', '/v1/setup')).data).toEqual({ ready: false, done: false, needs_code: true, has_code: true, server: false, account_url: null });
+    expect((await s.call('GET', '/v1/setup')).data).toEqual({ ready: false, done: false, reset_by_email: false, needs_code: true, has_code: true, server: false, account_url: null });
     expect((await owner({ setup_code: undefined })).status).toBe(403);
     expect((await owner({ setup_code: 'a-long-setup-code-2' })).data.error.code).toBe('wrong_setup_code');
     expect((await s.call('POST', '/v1/setup/init', { keys: [KEY] })).status).toBe(403);
@@ -86,6 +86,53 @@ describe('setting up a new store', () => {
     const login = (password: string) => s.call('POST', '/v1/staff/login', { email: OWNER.email, password });
     expect((await login(OWNER.password)).status).toBe(401);
     expect((await login('another password')).status).toBe(200);
+  });
+});
+
+describe('staff', () => {
+  it('are invited by email, and get a link when they forget their password', async () => {
+    s = await createStore();
+    const invite = async (email: string) => (await s.admin('POST', '/v1/staff', { email, name: 'Ravi', role: 'orders' })).data;
+    const forgot = (email: string) => s.call('POST', '/v1/staff/forgot', { email });
+    const join = (code: string, password: string) => s.call('POST', '/v1/staff/join', { invite: code, password });
+    // By hand, while the store sends no email.
+    expect((await invite('old@shop.in')).emailed).toBe(false);
+    expect((await forgot('old@shop.in')).status).toBe(400);
+    expect((await s.call('GET', '/v1/setup')).data.reset_by_email).toBe(false);
+
+    await s.admin('PUT', '/v1/settings/email', { api_key: 're_test', from: 'Shop <hi@shop.in>' });
+    expect((await s.call('GET', '/v1/setup')).data.reset_by_email).toBe(true);
+    const made = await invite('ravi@shop.in');
+    expect(made.emailed).toBe(true);
+    const last = () => s.gateways.emails.at(-1)!;
+    const link = () => last().html.match(/admin\/join(\?reset=1)?#([\w-]+)/)!;
+    expect(last().to).toEqual(['ravi@shop.in']);
+    expect(link()[2]).toBe(made.invite);
+
+    // Someone else who asks for a reset does not make the invitation useless.
+    const sent = s.gateways.emails.length;
+    expect((await forgot('ravi@shop.in')).data).toEqual({ ok: true });
+    await vi.waitFor(() => expect(s.gateways.emails).toHaveLength(sent + 1));
+    const reset = link()[2];
+    const { token } = (await join(made.invite, 'first password')).data;
+    expect(token).toBeTruthy();
+    // Joining ends the other link.
+    expect((await join(reset, 'second password')).status).toBe(400);
+
+    await forgot('ravi@shop.in');
+    await vi.waitFor(() => expect(s.gateways.emails).toHaveLength(sent + 2));
+    // Not again right away, and nothing for a stranger, who gets the same answer.
+    expect((await forgot('ravi@shop.in')).data).toEqual({ ok: true });
+    expect((await forgot('stranger@shop.in')).data).toEqual({ ok: true });
+    expect(last().subject).toContain('new password');
+    expect(link()[1]).toBe('?reset=1');
+    expect((await join(link()[2], 'second password')).status).toBe(200);
+    expect((await s.call('GET', '/v1/staff/me', undefined, token)).status).toBe(401);
+    expect((await join(link()[2], 'third password')).status).toBe(400);
+    expect(s.gateways.emails).toHaveLength(sent + 2);
+
+    await s.admin('PUT', '/v1/settings/email/team_reset', { on: false });
+    expect((await s.call('GET', '/v1/setup')).data.reset_by_email).toBe(false);
   });
 });
 

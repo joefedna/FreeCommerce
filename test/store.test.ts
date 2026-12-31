@@ -358,6 +358,40 @@ describe('reviews', () => {
 });
 
 describe('email', () => {
+  it('is off until it is set up, and then each one can be turned off alone', async () => {
+    const shop = await createStore();
+    const setup = async () => (await shop.admin('GET', '/v1/settings/email')).data;
+    const turn = (id: string, on: boolean) => shop.admin('PUT', `/v1/settings/email/${id}`, { on });
+    expect(new Set(Object.values((await setup()).emails))).toEqual(new Set([null]));
+    expect((await turn('order_shipped', true)).status).toBe(400);
+    await shop.admin('PUT', '/v1/settings/email', { api_key: 're_test', from: 'Shop <hi@shop.in>', owner_email: 'owner@shop.in' });
+    const { cart_reminder, ...others } = (await setup()).emails;
+    expect([cart_reminder, ...new Set(Object.values(others))]).toEqual([false, true]);
+
+    expect((await turn('no_such_email', false)).status).toBe(400);
+    expect((await shop.shop('PUT', '/v1/settings/email/order_shipped', { on: false })).status).toBe(403);
+    await Promise.all([turn('order_confirmed', false), turn('order_shipped', false), turn('cart_reminder', true)]);
+    expect((await setup()).emails).toMatchObject({ order_confirmed: false, order_shipped: false, order_delivered: true, cart_reminder: true });
+    expect((await shop.admin('GET', '/v1/settings')).data.abandoned_cart_emails).toBe(true);
+
+    // The owner still hears about the order, and the customer only that it arrived.
+    const { data: cup } = await shop.admin('POST', '/v1/products', { title: 'Cup' });
+    await shop.admin('POST', `/v1/products/${cup.id}/variants`, { sku: 'CUP', title: 'One', price_cents: 10000 });
+    await shop.admin('POST', '/v1/inventory/CUP/adjust', { delta: 5, reason: 'restock' });
+    const { data: order } = await shop.admin('POST', '/v1/orders/test', { customer_email: 'asha@example.com', items: [{ sku: 'CUP', qty: 1 }] });
+    for (const status of ['shipped', 'delivered']) expect((await shop.admin('PATCH', `/v1/orders/${order.id}`, { status })).status).toBe(200);
+    await vi.waitFor(() => expect(shop.gateways.emails.some((e) => /delivered/.test(e.subject))).toBe(true));
+    expect(shop.gateways.emails.filter((e) => e.to[0] === 'asha@example.com').map((e) => e.subject)).toEqual([expect.stringContaining('delivered')]);
+
+    // Without codes, the store does not offer to sign in.
+    await turn('customer_code', false);
+    expect((await shop.shop('GET', '/v1/store')).data.login_available).toBe(false);
+    expect((await shop.shop('POST', '/v1/account/login', { email: 'asha@example.com' })).status).toBe(400);
+    await turn('customer_code', true);
+    expect((await shop.shop('POST', '/v1/account/login', { email: 'asha@example.com' })).data).toEqual({ sent: true });
+    await shop.close();
+  });
+
   it('confirms orders to the customer and the owner, and reports shipping', async () => {
     await s.admin('PUT', '/v1/settings/email', { from: 'Shop <hi@shop.in>', owner_email: 'owner@shop.in' });
     expect(JSON.stringify((await s.admin('GET', '/v1/settings/email')).data)).not.toContain('re_test');

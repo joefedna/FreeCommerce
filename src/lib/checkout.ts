@@ -6,7 +6,7 @@ import { issueCreditNotes, issueInvoice } from './invoices';
 import { getActiveGateway, getConnectedGateway, isManual } from '../payments/config';
 import { listGateways } from '../payments/registry';
 import { GatewayError, type WebhookEvent } from '../payments/types';
-import { sendCartReminder } from './email';
+import { getEmailConfig, sendCartReminder } from './email';
 import { notifyCustomer } from './notify';
 import { checkAllowance } from './allowance';
 import { loadOrder, orderStatements, publicOrder, type Channel } from './orders';
@@ -732,7 +732,7 @@ async function checkRefunds(db: Database): Promise<void> {
  */
 export async function sendCartReminders(stub: DOStub): Promise<void> {
   const db = getDb(stub);
-  if (!(await getSettings(db)).abandoned_cart_emails) return;
+  if (!(await getEmailConfig(db, 'cart_reminder'))) return;
   const dayAgo = minutesFromNow(-24 * 60);
   const sessions = await db.query<{ id: string; cart_id: string; cancel_url: string; email: string }>(
     `SELECT s.id, s.cart_id, s.cancel_url, c.customer_email AS email

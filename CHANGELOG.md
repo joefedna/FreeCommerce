@@ -13,6 +13,7 @@
 - New stores start filled: a home page with slides, eight sample products in three collections, a footer with contact details, and pages about shipping, returns, privacy and terms. The dashboard lists what is left to do. Samples carry a badge on the Products, Collections and Build pages until you change them, and one button on each page removes the ones that are left. Stores that already run stay as they are
 - Staff accounts with six roles, two of them only for the point of sale, a list of recent changes, and API keys that can be made and deleted
 - Email through Cloudflare, connected when you deploy. Or for free through your own Gmail, without a domain. Or through Resend, Brevo, ZeptoMail, Amazon SES, SendGrid, Mailgun, Postmark or MailerSend. Stores that use Resend keep working
+- A Notifications page, with a switch for each email that the store sends. Staff invitations are emailed, and staff who forgot their password can get a link for a new one
 - Stores without email can send customers a sign-in link and order updates on WhatsApp by hand
 - PhonePe and Paytm payment gateways
 - UPI QR code payments without a gateway, which staff approve on the Orders page. Customers can add a screenshot of the payment

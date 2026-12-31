@@ -1,10 +1,11 @@
 import { asksForNumber } from '../couriers/list';
 import { getDb, type Database } from '../db';
+import { EMAIL_IDS, isBasic, type EmailId } from './emails';
 import type { Included } from './host';
 import { sendWith } from './mail-send';
 import { mailerInfo, type Credentials, type MailerId } from './mailers';
 import type { FullOrder } from './orders';
-import { formatInr, getSettings, readConfig } from './settings';
+import { formatInr, getSettings, readConfig, saveSettings, writeConfig } from './settings';
 import { escapeHtml as e } from './text';
 
 // Emails go through Cloudflare Email Service, which the Worker reaches without a key
@@ -36,7 +37,8 @@ export type Mailer = {
   cloudflare: boolean;
   /**
    * Set when someone hosts the store and can send its email. For such a store the provider "cloudflare" means
-   * them: that email leaves from their address, and the owner cannot change it.
+   * them: that email leaves from their address, and the owner cannot change it. With a sender but a plan that does
+   * not include email, they still send the emails that people need to get into their account.
    */
   hosted: (Included & { sender: string | null }) | null;
 };
@@ -50,20 +52,57 @@ export async function savedEmail(db: Database): Promise<Partial<EmailConfig> | n
   return { provider: 'resend', reply_to: null, ...(api_key && { credentials: { resend: { api_key } } }), ...saved };
 }
 
-export async function getEmailConfig(db: Database): Promise<EmailConfig | null> {
+/** Who sends the store's email, and whether that is only for the emails that people need to sign in. */
+async function readSetup(db: Database): Promise<{ config: EmailConfig | null; basicOnly: boolean }> {
   const [saved, { hosted }] = await Promise.all([savedEmail(db), db.mailer()]);
-  if (!hosted || (saved && saved.provider !== 'cloudflare')) return saved as EmailConfig | null;
-  if (!hosted.included || !hosted.sender) return null;
+  if (!hosted || (saved && saved.provider !== 'cloudflare')) return { config: saved as EmailConfig | null, basicOnly: false };
+  if (!hosted.sender) return { config: null, basicOnly: false };
   const { store_name } = await getSettings(db);
   return {
-    provider: 'cloudflare',
-    from: `${store_name.replace(/[<>"\r\n]/g, '')} <${hosted.sender}>`,
-    owner_email: saved?.owner_email ?? null,
-    reply_to: saved?.reply_to ?? null,
+    config: {
+      provider: 'cloudflare',
+      from: `${store_name.replace(/[<>"\r\n]/g, '')} <${hosted.sender}>`,
+      owner_email: saved?.owner_email ?? null,
+      reply_to: saved?.reply_to ?? null,
+    },
+    basicOnly: !hosted.included,
   };
 }
 
-type Message = { to: string; subject: string; html: string; idempotencyKey?: string };
+// One row for each email that is off, so that two changes at once do not undo each other.
+const OFF = 'email.off.';
+
+/** Which emails can be sent, and which of those the owner left on. */
+export async function emailStates(db: Database): Promise<{ config: EmailConfig | null; basicOnly: boolean; can: Set<EmailId>; on: Set<EmailId> }> {
+  const [setup, rows, settings] = await Promise.all([
+    readSetup(db),
+    db.query<{ key: string }>(`SELECT key FROM config WHERE key LIKE ?`, [`${OFF}%`]),
+    getSettings(db),
+  ]);
+  const off = new Set(rows.map((r) => r.key.slice(OFF.length)));
+  // From before the others could be turned off, and off until someone wants it.
+  if (!settings.abandoned_cart_emails) off.add('cart_reminder');
+  const can = new Set(setup.config ? EMAIL_IDS.filter((id) => !setup.basicOnly || isBasic(id)) : []);
+  return { ...setup, can, on: new Set([...can].filter((id) => !off.has(id))) };
+}
+
+export async function switchEmail(db: Database, id: EmailId, on: boolean): Promise<void> {
+  if (id === 'cart_reminder') return saveSettings(db, { ...(await getSettings(db)), abandoned_cart_emails: on });
+  if (on) await db.run(`DELETE FROM config WHERE key = ?`, [OFF + id]);
+  else await writeConfig(db, OFF + id, '1');
+}
+
+/** How to send this email. Null when the store cannot, or its owner turned it off. Without `id`: null unless it can send all of them. */
+export async function getEmailConfig(db: Database, id?: EmailId): Promise<EmailConfig | null> {
+  if (!id) {
+    const { config, basicOnly } = await readSetup(db);
+    return basicOnly ? null : config;
+  }
+  const { config, on } = await emailStates(db);
+  return on.has(id) ? config : null;
+}
+
+type Message = { /** Which one it is. Not for a test. */ id?: EmailId; to: string; subject: string; html: string; idempotencyKey?: string };
 
 /** "My Store <hi@mystore.in>" or only the address. */
 export function parseSender(from: string): Address {
@@ -106,17 +145,13 @@ function explain({ code, message }: MailError, from: string): string {
 }
 
 export async function deliver(db: Database, config: EmailConfig, message: Message): Promise<void> {
-  const { to, subject, html, idempotencyKey } = message;
+  const { id, to, subject, html, idempotencyKey } = message;
   const text = plainText(html);
   if (config.provider === 'cloudflare') {
-    const error = await db.sendMail({
-      from: parseSender(config.from),
-      to,
-      subject,
-      html,
-      text,
-      ...(config.reply_to && { replyTo: config.reply_to }),
-    });
+    const error = await db.sendMail(
+      { from: parseSender(config.from), to, subject, html, text, ...(config.reply_to && { replyTo: config.reply_to }) },
+      id !== undefined && isBasic(id)
+    );
     if (error) throw new Error(explain(error, config.from));
     return;
   }
@@ -126,8 +161,9 @@ export async function deliver(db: Database, config: EmailConfig, message: Messag
   await sendWith(provider, config.credentials?.[provider] ?? {}, { from: sender, to, replyTo: reply_to ?? undefined, subject, html, text, idempotencyKey });
 }
 
-export async function sendEmail(db: Database, message: Message): Promise<boolean> {
-  const config = await getEmailConfig(db);
+/** False when it was not sent, also because its owner turned it off. */
+export async function sendEmail(db: Database, message: Message & { id: EmailId }): Promise<boolean> {
+  const config = await getEmailConfig(db, message.id);
   if (!config || !message.to) return false;
   try {
     await deliver(db, config, message);
@@ -162,6 +198,14 @@ export type OrderMessage =
   | 'refunded'
   | 'return_approved'
   | 'return_rejected';
+const ID_OF: Record<Exclude<OrderMessage, 'confirmed'>, EmailId> = {
+  shipped: 'order_shipped',
+  delivered: 'order_delivered',
+  canceled: 'order_canceled',
+  refunded: 'order_refunded',
+  return_approved: 'return_answered',
+  return_rejected: 'return_answered',
+};
 export type MessageExtra = { refundCents?: number; reply?: string };
 
 /** Links in messages need the store's address, which a request saved earlier. */
@@ -171,8 +215,8 @@ export async function sendOrderEmail(
   order: FullOrder,
   extra: MessageExtra = {}
 ): Promise<void> {
-  const config = await getEmailConfig(db);
-  if (!config) return;
+  const { config, on } = await emailStates(db);
+  if (!config || !on.size) return;
   const origin = (await readConfig(db, 'public_origin')) ?? '';
   const { store_name } = await getSettings(db);
   const cod = order.payment?.gateway === 'cod';
@@ -229,20 +273,22 @@ ${amounts.gift_card_cents ? row('Paid with gift card', `-${formatInr(amounts.gif
     }
   }
 
-  const id = `${order.id}-${kind}${kind === 'refunded' || kind.startsWith('return') ? `-${Date.now()}` : ''}`;
+  const key = `${order.id}-${kind}${kind === 'refunded' || kind.startsWith('return') ? `-${Date.now()}` : ''}`;
   await sendEmail(db, {
+    id: kind !== 'confirmed' ? ID_OF[kind] : waiting ? 'order_pending' : 'order_confirmed',
     to: order.customer_email,
     subject: title,
     html: emailLayout(store_name, title, body),
-    idempotencyKey: id,
+    idempotencyKey: key,
   });
   if (kind === 'confirmed' && config.owner_email) {
     const subject = `New ${cod ? 'cash on delivery ' : ''}order ${order.number}: ${formatInr(amounts.total_cents)}`;
     await sendEmail(db, {
+      id: 'owner_order',
       to: config.owner_email,
       subject,
       html: emailLayout(store_name, subject, ownerBody),
-      idempotencyKey: `${id}-owner`,
+      idempotencyKey: `${key}-owner`,
     });
   }
 }
@@ -255,6 +301,7 @@ export async function sendReceipt(db: Database, order: FullOrder, to: string, or
     `<tr><td style="padding:3px 0;color:#57534e">${label}</td><td style="text-align:right">${value}</td></tr>`;
   const title = `Your bill from ${store_name}`;
   return sendEmail(db, {
+    id: 'receipt',
     to,
     subject: `${title}: ${formatInr(amounts.total_cents)}`,
     html: emailLayout(
@@ -292,6 +339,7 @@ export async function sendCartReminder(
 ): Promise<void> {
   const { store_name } = await getSettings(db);
   await sendEmail(db, {
+    id: 'cart_reminder',
     to: input.email,
     subject: `You left something at ${store_name}`,
     html: emailLayout(
@@ -310,12 +358,13 @@ export async function sendPaymentClaim(
   kind: 'received' | 'rejected',
   claim: { id: string; email: string; name: string; amount_cents: number; utr: string; reference: string; note?: string }
 ): Promise<void> {
-  const config = await getEmailConfig(db);
-  if (!config) return;
+  const { config, on } = await emailStates(db);
+  if (!config || !on.size) return;
   const { store_name } = await getSettings(db);
   const amount = formatInr(claim.amount_cents);
-  const send = (to: string, title: string, body: string) =>
+  const send = (id: EmailId, to: string, title: string, body: string) =>
     sendEmail(db, {
+      id,
       to,
       subject: title,
       html: emailLayout(store_name, title, body),
@@ -326,6 +375,7 @@ export async function sendPaymentClaim(
   if (kind === 'rejected') {
     const title = 'We could not find your payment';
     await send(
+      'payment_rejected',
       claim.email,
       title,
       `<p>We looked for your UPI payment and could not find it, so your order was not placed.</p>${claim.note ? `<p>${e(claim.note)}</p>` : ''}${about}
@@ -334,6 +384,7 @@ export async function sendPaymentClaim(
     return;
   }
   await send(
+    'order_pending',
     claim.email,
     'We are checking your payment',
     `<p>Thank you. You will get another email as soon as we have found your payment and placed your order. Please do not pay again.</p>${about}`
@@ -341,6 +392,7 @@ export async function sendPaymentClaim(
   if (config.owner_email) {
     const origin = (await readConfig(db, 'public_origin')) ?? '';
     await send(
+      'owner_payment',
       config.owner_email,
       `UPI payment to check: ${amount}`,
       `<p>${e(claim.name)} says that they paid ${amount} to your UPI ID. Look for it in your bank or UPI app, and then approve or reject it. The items stay reserved until you do.</p>

@@ -43,6 +43,7 @@ export const rateLimits = {
     '/v1/account/track': { requests: 20, windowMs: 60 * 1000 },
     // Slows down guessing staff passwords
     '/v1/staff/login': { requests: 10, windowMs: 60 * 1000 },
+    '/v1/staff/forgot': { requests: 5, windowMs: 60 * 1000 },
     '/v1/staff/join': { requests: 10, windowMs: 60 * 1000 },
     '/v1/setup': { requests: 20, windowMs: 60 * 1000 },
     // Couriers report many parcels at once

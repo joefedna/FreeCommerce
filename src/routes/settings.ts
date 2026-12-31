@@ -6,7 +6,8 @@ import { changeLook, getDesign, publishDraft, saveDraft } from '../lib/design';
 import { stockOf } from '../lib/theme-store';
 import { StoreSettings, Storefront, getSettings, saveSettings } from '../lib/settings';
 import { ErrorResponse } from '../schemas';
-import { EMAIL_KEY, deliver, emailLayout, getEmailConfig, savedEmail } from '../lib/email';
+import { EMAIL_KEY, deliver, emailLayout, emailStates, getEmailConfig, savedEmail, switchEmail } from '../lib/email';
+import { EMAIL_IDS, type EmailId } from '../lib/emails';
 import type { Included } from '../lib/host';
 import { MAILER_IDS, mailerInfo, type Credentials, type MailerId } from '../lib/mailers';
 import { createRouter, jsonBody, jsonOk, secured } from '../lib/router';
@@ -142,7 +143,8 @@ const planNeeded = ({ name, plan }: Included, what: string, instead: string) =>
   new ApiError('plan_required', 402, `${what} from ${name} is part of ${plan}. ${instead}, or upgrade.`);
 
 const emailStatus = async (db: ReturnType<typeof getDb>) => {
-  const [config, saved, mailer] = await Promise.all([getEmailConfig(db), savedEmail(db), db.mailer()]);
+  const [{ config: sender, basicOnly, can, on }, saved, mailer] = await Promise.all([emailStates(db), savedEmail(db), db.mailer()]);
+  const config = basicOnly ? null : sender;
   const entered = Object.entries(saved?.credentials ?? {}) as [MailerId, Credentials][];
   // The keys themselves are never shown again.
   const shown = ([id, values]: (typeof entered)[number]) => {
@@ -160,8 +162,35 @@ const emailStatus = async (db: ReturnType<typeof getDb>) => {
     cloudflare: mailer.cloudflare,
     /** Set when whoever hosts the store can send its email. Their provider is "cloudflare". */
     hosted: mailer.hosted ? (hosted as Included) : null,
+    /** Whoever hosts the store sends the emails that people need to sign in, and no others. */
+    basic_only: basicOnly,
+    /** Each email: on, off, or null when the store cannot send it. */
+    emails: Object.fromEntries(EMAIL_IDS.map((id) => [id, can.has(id) ? on.has(id) : null])) as Record<EmailId, boolean | null>,
   };
 };
+
+app.openapi(
+  createRoute({
+    ...email,
+    method: 'put',
+    path: '/email/{id}',
+    summary: 'Turn one email on or off',
+    request: { params: z.object({ id: z.enum(EMAIL_IDS) }), body: jsonBody(z.object({ on: z.boolean() })) },
+    responses: jsonOk('Email setup'),
+  }),
+  async (c) => {
+    const db = getDb(c.var.db);
+    const { id } = c.req.valid('param');
+    const { on } = c.req.valid('json');
+    if (on && !(await emailStates(db)).can.has(id)) {
+      const { hosted } = await db.mailer();
+      if (hosted && !hosted.included) throw planNeeded(hosted, 'This email', 'Connect your own email service');
+      throw ApiError.invalidRequest('Set up email first');
+    }
+    await switchEmail(db, id, on);
+    return c.json(await emailStatus(db), 200);
+  }
+);
 
 app.openapi(
   createRoute({ ...email, method: 'get', path: '/email', summary: 'Get email setup', responses: jsonOk('Email setup') }),

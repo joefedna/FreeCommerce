@@ -16,7 +16,8 @@ export type Database = {
   open: (name: string, text: string) => Promise<string | null>;
   /** Email leaves from the store's own object. See MerchantDO.sendMail. */
   mailer: () => Promise<Mailer>;
-  sendMail: (message: CloudflareMessage) => Promise<MailError | null>;
+  /** `basic`: people need this email to get into their account. */
+  sendMail: (message: CloudflareMessage, basic: boolean) => Promise<MailError | null>;
   /** The WhatsApp number of whoever hosts the store. See MerchantDO.messenger. */
   messenger: () => Promise<Messenger | null>;
   sendWhatsApp: (phone: string, kind: TemplateKind, values: string[]) => Promise<string | null>;
@@ -47,7 +48,7 @@ export function getDb(stub: DOStub): Database {
     seal: async (name, text) => stub.seal(name, text),
     open: async (name, text) => stub.open(name, text),
     mailer: async () => stub.mailer(),
-    sendMail: async (message) => stub.sendMail(message),
+    sendMail: async (message, basic) => stub.sendMail(message, basic),
     messenger: async () => stub.messenger(),
     sendWhatsApp: async (phone, kind, values) => stub.sendWhatsApp(phone, kind, values),
     assistant: async () => stub.assistant(),

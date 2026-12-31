@@ -745,6 +745,9 @@ const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
   ['staff', 'pin_hash', 'TEXT'],
   ['staff', 'pin_failures', 'INTEGER NOT NULL DEFAULT 0'],
   ['staff', 'pin_locked_until', 'TEXT'],
+  // Apart from an invitation, so that whoever asks for a reset cannot make one useless.
+  ['staff', 'reset_hash', 'TEXT'],
+  ['staff', 'reset_expires_at', 'TEXT'],
   // Started with a PIN, so it only opens the point of sale.
   ['staff_sessions', 'pos_only', 'INTEGER NOT NULL DEFAULT 0'],
 ];
@@ -936,8 +939,11 @@ export class MerchantDO extends DurableObject<MerchantEnv> {
     return { cloudflare: Boolean(this.env.EMAIL), hosted: null };
   }
 
-  /** Returns what went wrong, because an error loses its code on the way out of a Durable Object. */
-  async sendMail(message: CloudflareMessage): Promise<MailError | null> {
+  /**
+   * Returns what went wrong, because an error loses its code on the way out of a Durable Object.
+   * `basic` is for whoever hosts stores: people need this email to get into their account.
+   */
+  async sendMail(message: CloudflareMessage, _basic = false): Promise<MailError | null> {
     if (!this.env.EMAIL) return { code: 'E_NO_BINDING', message: 'This store was deployed without Cloudflare email. Add "send_email" to wrangler.jsonc and deploy again.' };
     try {
       await this.env.EMAIL.send(message);

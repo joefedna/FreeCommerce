@@ -22,7 +22,7 @@ export function StoreChecklist() {
     { done: list.setup, text: 'Finish setting up your store', href: '/setup' },
     { done: list.own_products > 0, text: 'Add your own products', href: '/admin/products' },
     { done: list.payments, text: 'Choose how customers pay', href: '/admin/payments' },
-    ...(list.hosted ? [] : [{ done: list.email, text: 'Set up email, so that customers get order updates and can sign in', href: '/admin/settings?tab=notifications' }]),
+    ...(list.hosted ? [] : [{ done: list.email, text: list.basic_email ? 'Set up email, so that customers get order updates' : 'Set up email, so that customers get order updates and can sign in', href: '/admin/notifications?show=service' }]),
   ];
   return (
     <Section

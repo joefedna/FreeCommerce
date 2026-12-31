@@ -41,7 +41,8 @@ export type DOStub = {
   sealSecrets: () => Promise<number>;
   broadcast: (event: { type: string; data: unknown; timestamp: string }) => void;
   mailer: () => Promise<Mailer>;
-  sendMail: (message: CloudflareMessage) => Promise<MailError | null>;
+  /** `basic`: people need this email to get into their account. */
+  sendMail: (message: CloudflareMessage, basic: boolean) => Promise<MailError | null>;
   messenger: () => Promise<Messenger | null>;
   sendWhatsApp: (phone: string, kind: TemplateKind, values: string[]) => Promise<string | null>;
   assistant: () => Promise<Assistant | null>;

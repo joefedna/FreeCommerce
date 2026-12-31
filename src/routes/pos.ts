@@ -67,7 +67,7 @@ app.openapi(
       getSettings(db, c.env.STORE_NAME),
       getPosSettings(db),
       upiAccount(db),
-      getEmailConfig(db),
+      getEmailConfig(db, 'receipt'),
       db.query<{ id: string; name: string }>(`SELECT id, name FROM locations ORDER BY position, name`),
       db.query<{ id: string; name: string; parent_id: string | null }>(`SELECT id, name, parent_id FROM categories ORDER BY position, name`),
       db.query<{ id: string; name: string; role: string }>(`SELECT id, name, role FROM staff WHERE pin_hash IS NOT NULL AND role != 'catalog' ORDER BY name`),
@@ -420,7 +420,7 @@ app.openapi(
   async (c) => {
     const db = getDb(c.var.db);
     const order = await loadOrder(db, c.req.valid('param').id);
-    if (!(await getEmailConfig(db))) throw ApiError.invalidRequest('This store has not set up email');
+    if (!(await getEmailConfig(db, 'receipt'))) throw ApiError.invalidRequest('This store does not send bills by email. An admin can turn them on under Notifications');
     if (!(await sendReceipt(db, order, c.req.valid('json').email, publicOrigin(c)))) {
       throw new ApiError('email_failed', 502, 'The email could not be sent');
     }

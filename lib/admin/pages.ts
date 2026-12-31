@@ -1,5 +1,5 @@
 import {
-  Boxes, ClipboardList, CreditCard, Gift, LayoutDashboard, MapPin, Package, PanelsTopLeft, Receipt, Settings, Star,
+  Bell, Boxes, ClipboardList, CreditCard, Gift, LayoutDashboard, MapPin, Package, PanelsTopLeft, Receipt, Settings, Star,
   Tags, TicketPercent, Truck, Undo2, UserCog, Users, Webhook, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from './api';
@@ -56,6 +56,7 @@ export const MENU: MenuGroup[] = [
     pages: [
       { path: 'build', label: 'Build', icon: PanelsTopLeft, roles: managers },
       { path: 'payments', label: 'Payments', icon: CreditCard, roles: admins },
+      { path: 'notifications', label: 'Notifications', icon: Bell, roles: admins },
       { path: 'webhooks', label: 'Webhooks', icon: Webhook, roles: admins },
       { path: 'staff', label: 'Staff', icon: UserCog, roles: admins },
       { path: 'settings', label: 'Settings', icon: Settings, roles: admins },

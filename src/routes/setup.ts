@@ -70,6 +70,8 @@ app.openapi(
         // Where to change that code: in Cloudflare, or on a server of one's own.
         server: Boolean(c.env.CLIENT_IP_HEADER),
         account_url: c.env.ACCOUNT_URL ?? null,
+        // Whether someone who works here can get a link for a new password by email.
+        reset_by_email: ready && (await getEmailConfig(db, 'team_reset')) !== null,
       },
       200
     );
@@ -302,6 +304,7 @@ list.openapi(
           payments: settings.cod.enabled || gateway !== null,
           online_payments: gateway !== null,
           email: Boolean(email),
+          basic_email: !email && Boolean(mailer.hosted?.sender),
           // Someone who hosts the store sends its email, and the owner has nothing to do.
           hosted: Boolean(mailer.hosted?.included),
         },

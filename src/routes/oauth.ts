@@ -196,14 +196,15 @@ oauth.post('/authorize', async (c) => {
   const magicLink = `${baseUrl}/oauth/verify?token=${magicToken}&auth=${authId}`;
   
   // Whoever sees the link can sign in as this customer, so only their inbox may show it.
-  if (!(await getEmailConfig(db))) {
+  if (!(await getEmailConfig(db, 'customer_code'))) {
     if (!isLocal(c)) {
-      throw ApiError.invalidRequest('Signing in is not available: this store has not set up email.');
+      throw ApiError.invalidRequest('Signing in is not available: this store does not email sign-in links.');
     }
     return c.html(linkSentPage(email, magicLink));
   }
   const { store_name } = await getSettings(db);
   const sent = await sendEmail(db, {
+    id: 'customer_code',
     to: email,
     subject: `Sign in to ${store_name}`,
     html: emailLayout(

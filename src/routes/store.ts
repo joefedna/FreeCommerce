@@ -40,7 +40,7 @@ store.openapi(
       getSettings(db, c.env.STORE_NAME),
       listCategories(db),
       db.query<{ slug: string; title: string; in_footer: number }>(`SELECT slug, title, in_footer FROM pages WHERE published = 1 ORDER BY title`),
-      getEmailConfig(db),
+      getEmailConfig(db, 'customer_code'),
       preview ? previewOf(db, preview) : null,
     ]);
     // Only promise free shipping when it holds for the whole country.
