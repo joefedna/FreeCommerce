@@ -1,0 +1,56 @@
+[
+  {
+    "id": "updates-page",
+    "date": "2027-01-01",
+    "title": "See what your store is missing",
+    "text": "The new Updates page shows how many updates your store is behind, what is in each one, and how to get them."
+  },
+  {
+    "id": "free-and-pro-themes",
+    "date": "2027-01-01",
+    "title": "Free and Pro themes",
+    "text": "The theme store has two tabs: Free, and Pro for everything that has a price."
+  },
+  {
+    "id": "theme-store",
+    "date": "2026-12-31",
+    "title": "Theme store, and a shorter menu",
+    "text": "Add themes from the theme store under Build. Shipping, Assistant and Developer have pages of their own. API keys no longer open the dashboard: sign in with your email and password."
+  },
+  {
+    "id": "notifications",
+    "date": "2026-12-31",
+    "title": "Notifications page",
+    "text": "Turn each email that your store sends on or off, and set up email and WhatsApp in one place."
+  },
+  {
+    "id": "samples-and-order-tabs",
+    "date": "2026-12-31",
+    "title": "Order tabs, payment screenshots and sample labels",
+    "text": "Orders are sorted into tabs, such as waiting for you and to send. Customers can add a screenshot of a UPI payment. Samples carry a badge until you change them, and one button removes the rest."
+  },
+  {
+    "id": "pages-and-markdown",
+    "date": "2026-12-31",
+    "title": "All pages in one list",
+    "text": "Build lists every page of your store. Text pages, such as policies, are written in Markdown with a preview, or by the assistant."
+  },
+  {
+    "id": "any-colour",
+    "date": "2026-12-31",
+    "title": "Any colour behind your sections",
+    "text": "Choose any colour behind a section, a column, a block or the banner at the top. The letters on it stay readable."
+  },
+  {
+    "id": "more-themes",
+    "date": "2026-12-31",
+    "title": "30 more themes",
+    "text": "Find a theme by name or by kind, and see each one with your own products."
+  },
+  {
+    "id": "first-release",
+    "date": "2026-12-30",
+    "title": "FreeCommerce",
+    "text": "The first release: storefront, checkout, dashboard, point of sale, GST invoices and Indian payment gateways."
+  }
+]

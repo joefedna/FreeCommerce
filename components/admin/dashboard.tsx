@@ -12,6 +12,7 @@ import { api, type Analytics } from '@/lib/admin/api';
 import { Link } from '@/components/link';
 import { money } from '@/lib/format';
 import { StoreChecklist } from './checklist';
+import { UpdatesAlert } from './updates';
 import { Filter, Loading, More, Notice, OpenStore, PageButton, PageHeader, Section } from './ui';
 
 const whole = new Intl.NumberFormat('en-IN', {
@@ -73,6 +74,7 @@ export function Dashboard() {
         </Filter>
       </PageHeader>
 
+      <UpdatesAlert />
       <StoreChecklist />
 
       {tasks.length > 0 && (

@@ -18,7 +18,7 @@ Thank you for helping. Bug reports, fixes, payment gateways, couriers and correc
    npm test
    ```
 
-3. Add a test for what you change, and a line to `CHANGELOG.md` when owners or developers will notice it.
+3. Add a test for what you change, and a line to `CHANGELOG.md` when owners or developers will notice it. If owners will notice it, also put an entry at the top of `lib/updates.json`: the Updates page of every store counts by that list. Never change the `id` of an entry that is already published.
 4. Keep one pull request to one subject.
 
 The [README](README.md#architecture) explains how the project is put together and how to add a gateway.

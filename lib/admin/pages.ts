@@ -1,9 +1,10 @@
 import {
-  Bell, Boxes, ClipboardList, Code, CreditCard, Gift, LayoutDashboard, Package, PackageCheck, PanelsTopLeft, Receipt, Settings,
+  Bell, Boxes, CircleArrowUp, ClipboardList, Code, CreditCard, Gift, LayoutDashboard, Package, PackageCheck, PanelsTopLeft, Receipt, Settings,
   Sparkles, Star, Tags, TicketPercent, Truck, Undo2, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from './api';
 import { MORE_PAGES } from './more-pages';
+import { SELF_HOSTED } from './self-hosted';
 import type { Plan } from './use-session';
 
 export type AdminPage = {
@@ -61,6 +62,7 @@ export const MENU: MenuGroup[] = [
       { path: 'staff', label: 'Staff', icon: UserCog, roles: admins },
       { path: 'developer', label: 'Developer', icon: Code, roles: admins },
       { path: 'settings', label: 'Settings', icon: Settings, roles: admins },
+      ...(SELF_HOSTED ? [{ path: 'updates', label: 'Updates', icon: CircleArrowUp, roles: admins }] : []),
     ],
   },
   ...MORE_PAGES,

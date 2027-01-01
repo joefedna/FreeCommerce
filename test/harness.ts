@@ -66,6 +66,8 @@ export class MockGateways {
   model = { answers: [] as (string | object)[], calls: [] as { host: string; body: any }[], decisions: [] as any[], work: { exact: 0, part: 0, design: 1 } as Record<string, number> | null };
   /** What the theme store lists. Null when it cannot be reached. */
   themeStore: { theme: object; kind?: string; tier: string; price_cents: number; buy_url: string | null }[] | null = [];
+  /** The newest list of updates. Null when it cannot be reached. */
+  updates: object[] | null = null;
   /** The key that works there. */
   themeKey = 'fct_right';
   private n = 0;
@@ -318,6 +320,7 @@ export class MockGateways {
     }
 
     if (url.host === 'freecommerce.in') {
+      if (url.pathname === '/updates.json') return this.updates ? json({ version: 1, updates: this.updates }) : json({}, 503);
       if (!this.themeStore) return json({}, 503);
       if (request.method === 'POST') return json({}, body.key === this.themeKey ? 200 : 403);
       if (url.pathname === '/theme-store.json') return json({ version: 1, themes: this.themeStore });

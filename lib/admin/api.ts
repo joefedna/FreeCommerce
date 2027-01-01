@@ -8,6 +8,7 @@ import type { Credentials, MailerId } from '@/src/lib/mailers';
 import type { Messenger } from '@/src/lib/whatsapp';
 import type { Theme } from '@/src/lib/theme-file';
 import type { Listing } from '@/src/lib/theme-store';
+import type { UpdateStatus } from '@/lib/updates';
 import type { Block, Look, PageDesign, Style, Styles } from '@/src/lib/sections';
 import type { HomeSection, Storefront } from '@/src/lib/settings';
 import { getKey, signedOut } from './session';
@@ -754,6 +755,8 @@ export const api = {
   getThemes: () => request<{ items: StoreTheme[] }>('/v1/themes'),
   /** The text of a theme file. The server says what is wrong with it. */
   uploadTheme: (file: string) => request<Theme>('/v1/themes', { method: 'POST', body: file }),
+  getUpdates: (again = false) => request<UpdateStatus>(`/v1/updates${again ? '?again=1' : ''}`),
+
   getThemeStore: () => request<{ items: ThemeListing[] }>('/v1/themes/store'),
   addTheme: (id: string, key = '') => send<StoreTheme>('POST', `/v1/themes/store/${encodeURIComponent(id)}`, { key }),
   deleteTheme: (id: string) => send('DELETE', `/v1/themes/${encodeURIComponent(id)}`),

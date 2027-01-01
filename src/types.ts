@@ -32,6 +32,8 @@ export type Env = {
   CLIENT_IP_HEADER?: string;
   /** Another theme store than the one at freecommerce.in. See lib/theme-catalogue.ts. */
   THEME_STORE_URL?: string;
+  /** Another list of updates than the one at freecommerce.in. See lib/updates.ts. */
+  UPDATES_URL?: string;
 };
 
 export type DOStub = {

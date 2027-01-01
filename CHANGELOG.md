@@ -15,6 +15,7 @@
 - Email through Cloudflare, connected when you deploy. Or for free through your own Gmail, without a domain. Or through Resend, Brevo, ZeptoMail, Amazon SES, SendGrid, Mailgun, Postmark or MailerSend. Stores that use Resend keep working
 - A Notifications page, with a switch for each email that the store sends. Staff invitations are emailed, and staff who forgot their password can get a link for a new one
 - The dashboard has a page for shipping rates and couriers, one for the assistant, and one for developers with the API keys and webhooks. Return settings are on the Returns page, locations are a tab of Inventory, and the sitemap and product feed are on Settings
+- An Updates page, which shows how many updates your store is behind and how to get them
 - API keys no longer open the dashboard or the point of sale. Without an account, use **Forgot password** and the setup code to make one
 - Stores without email can send customers a sign-in link and order updates on WhatsApp by hand
 - PhonePe and Paytm payment gateways

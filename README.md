@@ -62,6 +62,8 @@ npx wrangler secret put SECRETS_KEY
 
 ### Updating
 
+The **Updates** page of the dashboard shows how many updates your store is behind, what is in each one, and the steps for where it runs. The Dashboard page says so too. The list comes from freecommerce.in, which reads it from the newest push here. Your store asks for it when an admin opens the dashboard, and sends nothing about you or your store.
+
 The button makes a copy that does not follow this project. To update, bring the new version into your repository, for example with `git pull --no-rebase --allow-unrelated-histories -X theirs https://github.com/joefedna/FreeCommerce main`, and push. Where you changed the same lines, this takes the new version, so check before you push that `name` and `bucket_name` in `wrangler.jsonc` are still the ones you had. With other names, Cloudflare makes a new, empty store. Cloudflare then deploys it. Your data is kept, and the database upgrades itself.
 
 ## Railway or your own server
@@ -834,6 +836,7 @@ All pages are one Next.js app in `app/`, with components from [shadcn/ui](https:
 | Colours, corners and fonts | `app/globals.css`. Everything that an owner can change is on the **Build** page |
 | Themes that every store has | `src/lib/themes/`. The format is in [docs/themes.md](docs/themes.md) |
 | Where the theme store is | `lib/theme-catalogue.ts` |
+| What is new, for the Updates page | `lib/updates.json` |
 | Ready-made elements | `lib/elements.ts` |
 | What the assistant can do | `src/lib/assistant-steps.ts` |
 | Storefront pages | `app/(store)/` and `components/store/` |

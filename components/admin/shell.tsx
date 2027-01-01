@@ -40,6 +40,7 @@ import { Logo } from '@/components/logo';
 import { Questions } from './ask';
 import { Login } from './login';
 import { StoreMenu } from './store-menu';
+import { UpdatesLeft } from './updates';
 import { BAR_ACTIONS, BAR_CRUMBS, Loading } from './ui';
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -239,6 +240,7 @@ function Menu({ page, session, onSignOut }: { page: string; session: Session; on
                               <span>{label}</span>
                             </Link>
                           </SidebarMenuButton>
+                          {path === 'updates' && <UpdatesLeft />}
                         </SidebarMenuItem>
                       );
                     })}
