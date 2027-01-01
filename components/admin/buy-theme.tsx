@@ -7,14 +7,16 @@ import { SubmitButton } from '@/components/submit-button';
 import { Button } from '@/components/ui/button';
 import { api, type ThemeListing } from '@/lib/admin/api';
 import { money } from '@/lib/format';
-import type { Tier } from '@/lib/theme-catalogue';
 import { Notice, TextField } from './ui';
-
-export const TIER_NAMES: Record<Tier, string> = { free: 'Free', paid: 'Paid', pro: 'Pro themes' };
 
 /** Whether a theme can be added without a key. */
 export function useThemeAccess(): (theme: ThemeListing) => boolean {
   return (theme) => theme.added || theme.tier === 'free';
+}
+
+/** What the card of a theme that is sold says about its price. */
+export function useThemePrice(): (theme: ThemeListing) => string {
+  return (theme) => money(theme.price_cents);
 }
 
 /** For someone who comes back from paying, which happens on another page here. */

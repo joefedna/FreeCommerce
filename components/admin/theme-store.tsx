@@ -8,25 +8,29 @@ import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { api, type StorePage, type ThemeListing } from '@/lib/admin/api';
 import { money } from '@/lib/format';
-import { BoughtNotice, BuyTheme, TIER_NAMES, useThemeAccess } from './buy-theme';
+import { BoughtNotice, BuyTheme, useThemeAccess, useThemePrice } from './buy-theme';
 import { Panel } from './panel';
 import { AT_ONCE, ShowMore, ThemeCard, ThemeView } from './themes';
 import { Filter, Loading, Notice, SearchField, Views } from './ui';
 
 const KINDS: Record<NonNullable<ThemeListing['kind']>, string> = { indian: 'Indian', quiet: 'Quiet', natural: 'Natural', luxury: 'Luxury', bold: 'Bold', playful: 'Playful', vintage: 'Vintage', practical: 'Practical' };
-type Tier = ThemeListing['tier'];
+/** Everything that has a price is on one shelf, also when a plan includes it. Its card says what it costs. */
+const SHELVES = { free: 'Free', pro: 'Pro' };
+type Shelf = keyof typeof SHELVES;
+const shelfOf = (theme: ThemeListing): Shelf => (theme.tier === 'free' ? 'free' : 'pro');
 
 /** Every theme that this store can add to its own, drawn with its products and photos. */
 export function ThemeStore({ pages }: { pages: StorePage[] }) {
   const client = useQueryClient();
   const bought = useSearchParams().get('bought');
-  const [picked, setPicked] = useState<Tier | null>(null);
+  const [picked, setPicked] = useState<Shelf | null>(null);
   const [kind, setKind] = useState('');
   const [search, setSearch] = useState('');
   const [most, setMost] = useState(AT_ONCE);
   const [open, setOpen] = useState<{ theme: ThemeListing; palette: string } | null>(null);
   const [buying, setBuying] = useState<ThemeListing | null>(null);
   const canAdd = useThemeAccess();
+  const priceOf = useThemePrice();
   const store = useQuery({ queryKey: ['theme-store'], queryFn: () => api.getThemeStore(), staleTime: 60_000, retry: false });
   const design = useQuery({ queryKey: ['design', 'themes'], queryFn: () => api.getDesign(), staleTime: 0 });
   const refresh = async () => {
@@ -48,8 +52,8 @@ export function ThemeStore({ pages }: { pages: StorePage[] }) {
   const { token, storefront } = design.data;
   const all = store.data.items;
   const back = all.find((t) => t.id === bought);
-  const tier = picked ?? back?.tier ?? 'free';
-  const shelf = all.filter((t) => t.tier === tier);
+  const on = picked ?? (back ? shelfOf(back) : 'free');
+  const shelf = all.filter((t) => shelfOf(t) === on);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = shelf.filter((t) => (!kind || t.kind === kind) && words.every((w) => `${t.name} ${t.description} ${t.kind ?? ''}`.toLowerCase().includes(w)));
   // The one that was just bought comes first.
@@ -58,12 +62,12 @@ export function ThemeStore({ pages }: { pages: StorePage[] }) {
     change();
     setMost(AT_ONCE);
   };
-  const count = (t: Tier) => all.filter((theme) => theme.tier === t).length;
+  const count = (s: Shelf) => all.filter((theme) => shelfOf(theme) === s).length;
   return (
     <div>
       {back && <BoughtNotice theme={back} />}
       <div className="mb-4">
-        <Views label="Price" value={tier} onChange={(t) => narrow(() => setPicked(t))} options={Object.fromEntries((Object.keys(TIER_NAMES) as Tier[]).map((t) => [t, `${TIER_NAMES[t]} ${count(t)}`]))} />
+        <Views label="Price" value={on} onChange={(s) => narrow(() => setPicked(s))} options={{ free: `${SHELVES.free} ${count('free')}`, pro: `${SHELVES.pro} ${count('pro')}` }} />
       </div>
       {shelf.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -79,7 +83,7 @@ export function ThemeStore({ pages }: { pages: StorePage[] }) {
         </div>
       )}
       {add.error && <Notice tone="error">{add.error.message}</Notice>}
-      {!shelf.length && <EmptyState icon={Palette} title={tier === 'free' ? 'No free themes' : 'Nothing here yet'} text={count('free') === all.length ? 'Every theme is free for now.' : 'Look at the other themes.'} />}
+      {!shelf.length && <EmptyState icon={Palette} title={on === 'free' ? 'No free themes' : 'No Pro themes yet'} text={on === 'free' ? 'Look at the Pro themes.' : 'Every theme is free for now.'} />}
       {shelf.length > 0 && !found.length && (
         <EmptyState icon={Palette} title="No themes match" text="Try another word or kind.">
           <Button
@@ -98,7 +102,7 @@ export function ThemeStore({ pages }: { pages: StorePage[] }) {
       )}
       <ul className="grid gap-6 sm:grid-cols-2">
         {found.slice(0, most).map((theme) => (
-          <ThemeCard key={theme.id} theme={theme} token={token} now={theme.id === storefront.theme_id ? storefront.accent : null} badge={theme.tier === 'free' ? 'Free' : money(theme.price_cents)} onOpen={(palette) => setOpen({ theme, palette })}>
+          <ThemeCard key={theme.id} theme={theme} token={token} now={theme.id === storefront.theme_id ? storefront.accent : null} badge={theme.tier === 'free' ? 'Free' : priceOf(theme)} onOpen={(palette) => setOpen({ theme, palette })}>
             {theme.added ? (
               <Button type="button" variant="ghost" disabled>
                 <Check /> Added
